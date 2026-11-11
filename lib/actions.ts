@@ -47,7 +47,7 @@ function sex(formData: FormData): Sex {
 export async function createAthlete(formData: FormData) {
   const name = text(formData, "name");
   if (!name) return;
-  addAthlete({ name, initials: text(formData, "initials"), sex: sex(formData) });
+  addAthlete({ name, initials: text(formData, "initials"), sex: sex(formData), color: text(formData, "color") });
   refresh();
 }
 
@@ -55,7 +55,12 @@ export async function editAthlete(formData: FormData) {
   const slug = text(formData, "slug");
   const name = text(formData, "name");
   if (!slug || !name) return;
-  updateAthlete(slug, { name, initials: text(formData, "initials"), sex: sex(formData) });
+  updateAthlete(slug, {
+    name,
+    initials: text(formData, "initials"),
+    sex: sex(formData),
+    color: text(formData, "color"),
+  });
   refresh();
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { createAthlete, editAthlete, removeAthlete } from "@/lib/actions";
+import { defaultMemberColor } from "@/lib/athletes";
 import type { AthleteSummary } from "@/lib/db";
 
 export function MembersView({ members }: { members: AthleteSummary[] }) {
@@ -14,7 +15,8 @@ export function MembersView({ members }: { members: AthleteSummary[] }) {
         <p className="muted">{members.length} lifting</p>
       </div>
       <p className="muted">
-        Everyone shares one workout each day and logs their own scores and PRs. Switch between members from the top bar.
+        Everyone shares one workout each day and logs their own scores and PRs. Give each member a color to spot them
+        on the board and calendar. Switch between members from the top bar.
       </p>
 
       <section className="stack">
@@ -22,6 +24,11 @@ export function MembersView({ members }: { members: AthleteSummary[] }) {
           <details className="card" key={member.slug}>
             <summary className="spread">
               <h3>
+                <i
+                  className="member-dot"
+                  style={{ background: member.color, marginRight: "0.45rem" }}
+                  aria-hidden
+                />
                 {member.name} <span className="faint">{member.initials}</span>
               </h3>
               <span className="faint">{member.sex === "f" ? "Female" : "Male"}</span>
@@ -30,6 +37,10 @@ export function MembersView({ members }: { members: AthleteSummary[] }) {
               <form action={editAthlete} className="stack">
                 <input type="hidden" name="slug" value={member.slug} />
                 <input className="field" name="name" defaultValue={member.name} required />
+                <label className="color-field">
+                  <span>Color</span>
+                  <input type="color" name="color" defaultValue={member.color || defaultMemberColor(0)} />
+                </label>
                 <div className="score-grid">
                   <input className="field" name="initials" defaultValue={member.initials} maxLength={4} />
                   <select className="select" name="sex" defaultValue={member.sex}>
@@ -65,6 +76,10 @@ export function MembersView({ members }: { members: AthleteSummary[] }) {
       <form action={createAthlete} className="card stack">
         <h2>Add a member</h2>
         <input className="field" name="name" placeholder="Name" required />
+        <label className="color-field">
+          <span>Color</span>
+          <input type="color" name="color" defaultValue={defaultMemberColor(members.length)} />
+        </label>
         <div className="score-grid">
           <input className="field" name="initials" placeholder="Initials" maxLength={4} />
           <select className="select" name="sex" defaultValue="m">

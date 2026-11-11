@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { WeekProgram } from "@/components/week-program";
 import { formatShort, monthLabel, monthMatrix, shiftMonth, todayISO } from "@/lib/dates";
-import { listDays, type DayMark } from "@/lib/db";
+import { listAthletes, listDays, type AthleteRow, type DayMark } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +20,7 @@ export default async function CalendarPage({
   }
   const cells = monthMatrix(year, month);
   const marks = new Map(listDays(cells[0].iso, cells[cells.length - 1].iso).map((day) => [day.date, day]));
+  const members = listAthletes();
   const prev = shiftMonth(year, month, -1);
   const next = shiftMonth(year, month, 1);
 
@@ -58,7 +59,7 @@ export default async function CalendarPage({
               aria-label={formatShort(cell.iso)}
             >
               {Number(cell.iso.slice(8))}
-              <span className="dots">{dayDots(mark)}</span>
+              <span className="dots">{dayDots(mark, members)}</span>
             </Link>
           );
         })}
@@ -68,10 +69,16 @@ export default async function CalendarPage({
   );
 }
 
-function dayDots(mark: DayMark | undefined) {
+function dayDots(mark: DayMark | undefined, members: AthleteRow[]) {
   if (!mark) return null;
   if (mark.status === "rest") return <i className="dot" data-rest="true" />;
-  if (mark.athleteCount < 1) return <i className="dot" />;
-  const count = Math.min(mark.athleteCount, 2);
-  return Array.from({ length: count }, (_, index) => <i key={index} className="dot" data-logged="true" />);
+  const logged = members.filter((member) => mark.athleteSlugs.includes(member.slug));
+  if (logged.length === 0) return <i className="dot" data-logged={mark.athleteCount > 0 ? "true" : undefined} />;
+  return (
+    <>
+      {logged.map((member) => (
+        <i key={member.slug} className="dot" style={{ background: member.color }} title={member.name} />
+      ))}
+    </>
+  );
 }

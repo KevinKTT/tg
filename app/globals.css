@@ -248,6 +248,19 @@ button {
   background: var(--color-raised);
 }
 
+.athlete-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.switch-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 99px;
+  flex: 0 0 auto;
+}
+
 .athlete-switch button,
 .seg button,
 .chip {
@@ -259,7 +272,15 @@ button {
   padding: 0 0.8rem;
 }
 
-.athlete-switch button[data-on="true"],
+.athlete-switch button[data-on="true"] {
+  background: var(--member-color, var(--color-amber));
+  color: var(--member-ink, var(--color-amber-ink));
+}
+
+.athlete-switch button[data-on="true"] .switch-dot {
+  display: none;
+}
+
 .seg button[data-on="true"],
 .chip[data-on="true"] {
   background: var(--color-amber);
@@ -787,6 +808,7 @@ button {
   justify-content: center;
   gap: 0.14rem;
   min-height: 0.38rem;
+  flex-wrap: wrap;
 }
 
 .dot {
@@ -794,6 +816,7 @@ button {
   height: 0.38rem;
   border-radius: 99px;
   background: var(--color-amber);
+  flex: 0 0 auto;
 }
 
 .dot[data-logged="true"] {
@@ -802,6 +825,20 @@ button {
 
 .dot[data-rest="true"] {
   background: var(--color-faint);
+}
+
+.member-dot {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 99px;
+  border: 1px solid transparent;
+  vertical-align: middle;
+  flex: 0 0 auto;
+}
+
+.member-dot[data-filled="false"] {
+  background: transparent;
 }
 
 .table {
@@ -859,6 +896,39 @@ button {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
+}
+
+.color-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.color-field input[type="color"] {
+  width: 3.5rem;
+  height: 2.4rem;
+  padding: 0.2rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.6rem;
+  background: var(--color-raised);
+  cursor: pointer;
+}
+
+.color-field input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.color-field input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 0.35rem;
+}
+
+.color-field input[type="color"]::-moz-color-swatch {
+  border: 0;
+  border-radius: 0.35rem;
 }
 
 details summary {

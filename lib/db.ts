@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
-import { DAY_TRACK, type Sex, type TrackId } from "./athletes";
+import { DAY_TRACK, defaultMemberColor, normalizeMemberColor, type Sex, type TrackId } from "./athletes";
 import { EQUIPMENT, MOVEMENTS } from "./catalog";
 import { parseScheme, formatText, type Scheme } from "./engine/scheme";
 import type { MovementDose } from "./engine/movements";
@@ -13,6 +13,7 @@ export type AthleteRow = {
   name: string;
   initials: string;
   sex: Sex;
+  color: string;
   sort: number;
 };
 
@@ -107,6 +108,7 @@ export type DayMark = {
   title: string;
   scoreCount: number;
   athleteCount: number;
+  athleteSlugs: string[];
 };
 
 type SqlEquipment = {
@@ -130,7 +132,8 @@ CREATE TABLE IF NOT EXISTS athletes (
   name TEXT NOT NULL,
   initials TEXT NOT NULL,
   sex TEXT NOT NULL,
-  sort INTEGER NOT NULL DEFAULT 0
+  sort INTEGER NOT NULL DEFAULT 0,
+  color TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS equipment (
   slug TEXT PRIMARY KEY,
@@ -265,6 +268,11 @@ export function getDb() {
   if (ensureColumn(db, "athletes", "sort", "sort INTEGER NOT NULL DEFAULT 0")) {
     db.exec("UPDATE athletes SET sort = rowid");
   }
+  if (ensureColumn(db, "athletes", "color", "color TEXT NOT NULL DEFAULT ''")) {
+    const members = db.prepare("SELECT slug FROM athletes ORDER BY sort, name").all() as { slug: string }[];
+    const assign = db.prepare("UPDATE athletes SET color = ? WHERE slug = ?");
+    members.forEach((member, index) => assign.run(defaultMemberColor(index), member.slug));
+  }
   seed(db);
   database = db;
   return db;
@@ -327,13 +335,13 @@ function cleanInitials(name: string, initials: string): string {
 
 export function listAthletes(): AthleteRow[] {
   return getDb()
-    .prepare("SELECT slug, name, initials, sex, sort FROM athletes ORDER BY sort, name")
+    .prepare("SELECT slug, name, initials, sex, color, sort FROM athletes ORDER BY sort, name")
     .all() as AthleteRow[];
 }
 
 export function getAthlete(slug: string): AthleteRow | null {
   const row = getDb()
-    .prepare("SELECT slug, name, initials, sex, sort FROM athletes WHERE slug = ?")
+    .prepare("SELECT slug, name, initials, sex, color, sort FROM athletes WHERE slug = ?")
     .get(slug) as AthleteRow | undefined;
   return row ?? null;
 }
@@ -352,7 +360,7 @@ export function listAthleteSummaries(): AthleteSummary[] {
   return listAthletes().map((member) => ({ ...member, hasData: athleteHasData(member.slug) }));
 }
 
-export function addAthlete(input: { name: string; initials: string; sex: Sex }): string | null {
+export function addAthlete(input: { name: string; initials: string; sex: Sex; color?: string }): string | null {
   const name = input.name.trim();
   if (!name) return null;
   const db = getDb();
@@ -365,22 +373,27 @@ export function addAthlete(input: { name: string; initials: string; sex: Sex }):
     n += 1;
   }
   const next = db.prepare("SELECT COALESCE(MAX(sort), 0) + 1 AS value FROM athletes").get() as { value: number };
-  db.prepare("INSERT INTO athletes (slug, name, initials, sex, sort) VALUES (?, ?, ?, ?, ?)").run(
+  const color = normalizeMemberColor(input.color) || defaultMemberColor(next.value - 1);
+  db.prepare("INSERT INTO athletes (slug, name, initials, sex, sort, color) VALUES (?, ?, ?, ?, ?, ?)").run(
     slug,
     name,
     cleanInitials(name, input.initials),
     input.sex,
     next.value,
+    color,
   );
   return slug;
 }
 
-export function updateAthlete(slug: string, input: { name: string; initials: string; sex: Sex }) {
+export function updateAthlete(slug: string, input: { name: string; initials: string; sex: Sex; color?: string }) {
   const name = input.name.trim();
   if (!name) return;
+  const current = getAthlete(slug);
+  if (!current) return;
+  const color = normalizeMemberColor(input.color) || current.color || defaultMemberColor(current.sort - 1);
   getDb()
-    .prepare("UPDATE athletes SET name = ?, initials = ?, sex = ? WHERE slug = ?")
-    .run(name, cleanInitials(name, input.initials), input.sex, slug);
+    .prepare("UPDATE athletes SET name = ?, initials = ?, sex = ?, color = ? WHERE slug = ?")
+    .run(name, cleanInitials(name, input.initials), input.sex, color, slug);
 }
 
 export function deleteAthlete(slug: string) {
@@ -636,19 +649,34 @@ export function listDays(from: string, to: string): DayMark[] {
         (SELECT COUNT(DISTINCT s.athlete_slug) FROM scores s
           JOIN workout_parts p ON p.id = s.part_id
           JOIN workout_tracks t ON t.id = p.track_id
-          WHERE t.day_id = d.id) AS athlete_count
+          WHERE t.day_id = d.id) AS athlete_count,
+        (SELECT GROUP_CONCAT(DISTINCT s.athlete_slug) FROM scores s
+          JOIN workout_parts p ON p.id = s.part_id
+          JOIN workout_tracks t ON t.id = p.track_id
+          WHERE t.day_id = d.id) AS athlete_slugs
        FROM workout_days d
        WHERE d.date >= ? AND d.date <= ?
        ORDER BY d.date`,
     )
-    .all(from, to) as { date: string; status: string; title: string; score_count: number; athlete_count: number }[];
-  return rows.map((row) => ({
-    date: row.date,
-    status: row.status,
-    title: row.title,
-    scoreCount: row.score_count,
-    athleteCount: row.athlete_count,
-  }));
+    .all(from, to) as {
+    date: string;
+    status: string;
+    title: string;
+    score_count: number;
+    athlete_count: number;
+    athlete_slugs: string | null;
+  }[];
+  return rows.map((row) => {
+    const athleteSlugs = row.athlete_slugs ? row.athlete_slugs.split(",").filter(Boolean) : [];
+    return {
+      date: row.date,
+      status: row.status,
+      title: row.title,
+      scoreCount: row.score_count,
+      athleteCount: row.athlete_count,
+      athleteSlugs,
+    };
+  });
 }
 
 export function getScores(dayId: number): ScoreView[] {

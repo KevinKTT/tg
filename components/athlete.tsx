@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import type { Unit } from "@/lib/athletes";
+import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { inkForColor, type Unit } from "@/lib/athletes";
 import type { AthleteRow } from "@/lib/db";
 
 type AthleteState = {
@@ -100,7 +100,19 @@ export function AthleteSwitch({ className = "" }: { className?: string }) {
   return (
     <div className={`athlete-switch ${className}`}>
       {members.map((member) => (
-        <button key={member.slug} type="button" data-on={athlete === member.slug} onClick={() => setAthlete(member.slug)}>
+        <button
+          key={member.slug}
+          type="button"
+          data-on={athlete === member.slug}
+          onClick={() => setAthlete(member.slug)}
+          style={
+            {
+              "--member-color": member.color,
+              "--member-ink": inkForColor(member.color),
+            } as CSSProperties
+          }
+        >
+          <i className="switch-dot" style={{ background: member.color }} aria-hidden />
           {member.initials}
         </button>
       ))}

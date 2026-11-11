@@ -70,7 +70,13 @@ export default async function BoardPage({
               return (
                 <div key={member.slug} style={{ padding: "0.45rem 0" }}>
                   <div className="spread">
-                    <span>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}>
+                      <i
+                        className="member-dot"
+                        data-filled={score ? "true" : "false"}
+                        style={score ? { background: member.color, borderColor: member.color } : { borderColor: member.color }}
+                        aria-hidden
+                      />
                       {member.name} <span className="faint">{member.initials}</span>
                     </span>
                     <strong>
