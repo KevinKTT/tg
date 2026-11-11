@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { editDay, editPart, removeDay, removeScore, saveScore } from "@/lib/actions";
+import { removeDay, removeScore, saveScore } from "@/lib/actions";
 import { DAY_TRACK, focusLabel, type Sex } from "@/lib/athletes";
 import { parseBoard, parseSummary, type BoardLine, type ScaleLine } from "@/lib/board";
 import { clockWorkout } from "@/lib/clock";
@@ -15,7 +15,8 @@ import { closestLoad, formatPercentLoad, percentOf, type Plate } from "@/lib/sca
 import type { DayView, EquipmentRow, MovementRow, PartView, PrRow, ScoreView } from "@/lib/db";
 import { useAthlete } from "./athlete";
 import { useClock, WorkoutClock } from "./clock";
-import { RewriteDay } from "./rewrite-day";
+import { TuneDay } from "./tune-day";
+import { DayBuilder } from "./day-builder";
 
 const KIND: Record<string, string> = {
   warmup: "Warm-up",
@@ -116,7 +117,7 @@ export function WorkoutCard({
   return (
     <div className="stack">
       <section className="board">
-        <RewriteDay date={day.date} hasScores={scores.length > 0} kicker={kicker} />
+        <TuneDay date={day.date} hasScores={scores.length > 0} kicker={kicker} parts={track.parts} />
         <h2>{day.title}</h2>
         {stimulus ? <p className="board-stimulus">{stimulus}</p> : null}
         {summary.equipment.length ? <p className="board-gear">{summary.equipment.join(" · ")}</p> : null}
@@ -177,31 +178,16 @@ export function WorkoutCard({
 
       <DayBoard scores={scores} parts={track.parts} dayFormat={day.format} />
 
-      <details className="card">
-        <summary>Edits</summary>
-        <div className="stack" style={{ marginTop: "0.8rem" }}>
-          <form action={editDay} className="stack">
-            <input type="hidden" name="date" value={day.date} />
-            <input className="field" name="title" defaultValue={day.title} />
-            <textarea className="area" name="stimulus" defaultValue={day.stimulus} />
-            <button className="btn" type="submit">
-              Save title
-            </button>
-          </form>
-          {track.parts.map((part) => (
-            <form action={editPart} className="stack" key={`edit-${part.id}`}>
-              <input type="hidden" name="id" value={part.id} />
-              <span className="muted">Edit {partDisplayName(part.kind, part.name)}</span>
-              <input className="field" name="format" defaultValue={part.format} placeholder="Format" />
-              <textarea className="area" name="body" defaultValue={part.body} />
-              <button className="btn" type="submit">
-                Save piece
-              </button>
-            </form>
-          ))}
-          <DeleteDay date={day.date} />
-        </div>
-      </details>
+      <DayBuilder
+        key={day.date}
+        date={day.date}
+        title={day.title}
+        stimulus={day.stimulus}
+        parts={track.parts}
+        equipment={equipment}
+        scores={scores}
+        hasWorkout
+      />
     </div>
   );
 }

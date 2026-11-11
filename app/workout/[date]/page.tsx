@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DayBuilder } from "@/components/day-builder";
 import { GeneratePanel } from "@/components/generate-panel";
 import { WorkoutCard } from "@/components/workout-card";
 import { formatLong, isISODate } from "@/lib/dates";
@@ -11,6 +12,7 @@ export default async function WorkoutPage({ params }: { params: Promise<{ date: 
   const { date } = await params;
   if (!isISODate(date)) notFound();
   const day = getDay(date);
+  const equipment = listEquipment();
   return (
     <>
       <div className="page-head">
@@ -28,12 +30,25 @@ export default async function WorkoutPage({ params }: { params: Promise<{ date: 
             scores={getScores(day.id)}
             prs={listPrs()}
             movements={listMovements()}
-            equipment={listEquipment()}
+            equipment={equipment}
           />
           <GeneratePanel date={date} hasWorkout />
         </>
       ) : (
-        <GeneratePanel date={date} hasWorkout={false} />
+        <>
+          <GeneratePanel date={date} hasWorkout={false} />
+          <DayBuilder
+            key={date}
+            date={date}
+            title=""
+            stimulus=""
+            parts={[]}
+            equipment={equipment}
+            scores={[]}
+            hasWorkout={false}
+            defaultOpen
+          />
+        </>
       )}
     </>
   );

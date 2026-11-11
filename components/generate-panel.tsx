@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { writeDay, restDay } from "@/lib/actions";
+import { restDay } from "@/lib/actions";
 import { parseISO, weekdayShort, weekDates } from "@/lib/dates";
 import { Generating, readGenerate } from "./generating";
 
@@ -123,42 +123,6 @@ export function GeneratePanel({ date, hasWorkout }: { date: string; hasWorkout: 
           </button>
         </form>
       </div>
-      <details>
-        <summary>Write it yourself</summary>
-        <form
-          action={writeDay}
-          className="stack"
-          style={{ marginTop: "0.8rem" }}
-          onSubmit={(event) => {
-            if (hasWorkout && !window.confirm("Replace this day? Logged scores on it will be deleted.")) {
-              event.preventDefault();
-            }
-          }}
-        >
-          <input type="hidden" name="date" value={date} />
-          <input className="field" name="title" placeholder="Title" />
-          <input className="field" name="stimulus" placeholder="Stimulus" />
-          <textarea className="area" name="warmup" placeholder="Warm-up" required />
-          <textarea className="area" name="prep" placeholder="Workout prep, optional" />
-          <textarea className="area" name="strength" placeholder="Strength, optional" />
-          <textarea className="area" name="metcon" placeholder="Workout" required />
-          <div className="score-grid">
-            <select className="select" name="scoreType" defaultValue="time">
-              <option value="time">For time</option>
-              <option value="reps">Reps</option>
-              <option value="rounds_reps">Rounds + reps</option>
-              <option value="load">Load</option>
-              <option value="done">Done</option>
-              <option value="none">Not scored</option>
-            </select>
-            <input className="field" name="timeCap" type="number" min="1" placeholder="Cap, minutes" />
-          </div>
-          <textarea className="area" name="cooldown" placeholder="Cool-down stretches" required />
-          <button className="btn" type="submit">
-            Save workout
-          </button>
-        </form>
-      </details>
     </section>
   );
 }

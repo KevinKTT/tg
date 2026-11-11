@@ -4,6 +4,7 @@ import {
   isAdvancedSkill,
   movementById,
   movementEligible,
+  type Dose,
   type EquipmentProfile,
 } from "./movements";
 import type { AiWorkout } from "./class";
@@ -126,6 +127,36 @@ export function validateAiWorkout(input: {
     if (scoreTypeForScheme(brief.scheme) !== "none" && piece.movements.length === 0) {
       issues.push({ path: `${path}.movements`, message: "A scored piece needs at least one movement." });
     }
+    if (brief.pinned?.length) {
+      const returnedIds = piece.movements.map((item) => item.id);
+      const pinnedIds = brief.pinned.map((item) => item.id);
+      const actualOrder = returnedIds.filter((id) => pinnedIds.includes(id));
+      const expectedOrder = pinnedIds.filter((id) => returnedIds.includes(id));
+      if (actualOrder.join("|") !== expectedOrder.join("|")) {
+        issues.push({
+          path: `${path}.movements`,
+          message: "Keep the locked movements in their current order.",
+        });
+      }
+      for (const pin of brief.pinned) {
+        const movement = movementById(pin.id);
+        const name = movement?.name ?? pin.id;
+        const found = piece.movements.find((item) => item.id === pin.id);
+        if (!found) {
+          issues.push({
+            path: `${path}.movements`,
+            message: `${name} is locked. Return it exactly as written.`,
+          });
+          continue;
+        }
+        if (!sameDose(found.dose, pin.dose)) {
+          issues.push({
+            path: `${path}.movements`,
+            message: `${name} is locked at its current dose. Do not change its reps, calories, meters, or seconds.`,
+          });
+        }
+      }
+    }
     if (brief.slots?.length && piece.movements.length === brief.slots.length) {
       const remaining = brief.slots.map((slot, slotIndex) => ({ slot, slotIndex }));
       piece.movements.forEach((item, movementIndex) => {
@@ -153,4 +184,14 @@ export function validateAiWorkout(input: {
 
 export function formatIssues(issues: ValidationIssue[]): string {
   return issues.map((issue) => `- ${issue.path}: ${issue.message}`).join("\n");
+}
+
+function sameDose(left: Dose, right: Dose): boolean {
+  return (
+    (left.reps ?? null) === (right.reps ?? null) &&
+    (left.cal ?? null) === (right.cal ?? null) &&
+    (left.meters ?? null) === (right.meters ?? null) &&
+    (left.seconds ?? null) === (right.seconds ?? null) &&
+    (left.eachSide ?? false) === (right.eachSide ?? false)
+  );
 }

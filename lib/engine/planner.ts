@@ -5,6 +5,7 @@ import {
   type EquipmentProfile,
   type Modality,
   type MovementDef,
+  type MovementDose,
   type MovementPattern,
 } from "./movements";
 import {
@@ -51,6 +52,8 @@ export type PieceBrief = {
   movementCount: { min: number; max: number };
   allowSkill?: boolean;
   slots?: PieceSlot[];
+  /** Movements a tune request asked to keep exactly, dose included. */
+  pinned?: MovementDose[];
 };
 
 export type DayAssignment = {
@@ -740,8 +743,12 @@ export function assignmentPrompt(assignment: DayAssignment, shortlists: Shortlis
 ${slots}`;
     }
     const lines = shortlist.movements.map((movement) => doseLine(movement, piece.scheme)).join("\n");
+    const count =
+      piece.movementCount.min === piece.movementCount.max
+        ? `exactly ${piece.movementCount.min}`
+        : `${piece.movementCount.min}-${piece.movementCount.max}`;
     return `PIECE ${index + 1} — ${piece.kind.toUpperCase()} — ${formatText(piece.scheme)}
-  movements: ${piece.movementCount.min}-${piece.movementCount.max}
+  movements: ${count}
   choose only from:
 ${lines}`;
   });
@@ -762,6 +769,20 @@ export function withMetconScheme(assignment: DayAssignment, scheme: Scheme): Day
     )
     .join("\n");
   return { ...assignment, pieces, brief };
+}
+
+/** The session shape implied by the pieces a coach or builder supplied. */
+export function shapeFromPieces(pieces: PieceBrief[]): SessionShape {
+  const schemes = pieces.map((piece) => piece.scheme);
+  if (schemes.some((scheme) => scheme.type === "intervals")) return "intervals";
+  if (schemes.some((scheme) => scheme.type === "emom")) return "emom";
+  if (schemes.some((scheme) => scheme.type === "chipper")) return "chipper";
+  if (schemes.some((scheme) => scheme.type === "ladder")) return "ladder";
+  if (schemes.some((scheme) => scheme.type === "max_load" || scheme.type === "strength")) {
+    return pieces.length > 1 ? "strength_metcon" : "heavy";
+  }
+  if (schemes.every((scheme) => scheme.type === "skill")) return "gymnastics";
+  return pieces.length > 1 ? "strength_metcon" : "triplet";
 }
 
 export function weekDates(date: string): string[] {

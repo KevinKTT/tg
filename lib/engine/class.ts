@@ -78,17 +78,43 @@ function menuWarmups(assignment: DayAssignment, items: InventoryItem[], caps: Se
 const PREFERRED_WARMUP =
   /\b(easy jog|jog in place|jumping jack|single-under|leg swing|arm circle|hip circle|world'?s greatest|down dog|cat[- ]cow|thoracic|glute bridge|bird dog|dead bug|band pull|scapular|shoulder tap|plank|air squat|inchworm|lunge|high knee)\b/i;
 
-export function buildWarmup(assignment: DayAssignment, items: InventoryItem[], caps: Set<string>, random: () => number): string {
+/** Bias the general raise toward the engine the tuned workout actually uses. */
+function warmupPreference(pieces: PlannedPiece[]): RegExp | null {
+  const movements = pieces.flatMap((piece) => piece.movements);
+  if (!movements.length) return null;
+  const defs = movements.flatMap((item) => {
+    const movement = movementById(item.id);
+    return movement ? [movement] : [];
+  });
+  if (defs.some((movement) => movement.equipment.includes("jump_rope") || /under|jump-rope/i.test(movement.id))) {
+    return /jump rope|jumping jack|single-under/i;
+  }
+  if (defs.some((movement) => /^(row|run|air-bike|bike-erg|ski-erg|shuttle-run|sprint)$/.test(movement.id))) {
+    return /jog|run|row|bike|ski|jumping jack/i;
+  }
+  return null;
+}
+
+export function buildWarmup(
+  assignment: DayAssignment,
+  items: InventoryItem[],
+  caps: Set<string>,
+  random: () => number,
+  pieces: PlannedPiece[] = [],
+): string {
   const menu = menuWarmups(assignment, items, caps, random);
+  const preference = warmupPreference(pieces);
   const general = menu.warmups.filter((item) => item.type === "general_raise");
   const activation = menu.warmups
     .filter((item) => item.type === "activation")
     .filter((item) => !/\b(pike|handstand|donkey|wall line|squat jump to stick|burpee breakdown|muscle-up|pistol)\b/i.test(item.name));
   const mobility = menu.warmups.filter((item) => item.type === "dynamic_mobility");
-  const ordered = (list: typeof menu.warmups) => [
-    ...list.filter((item) => PREFERRED_WARMUP.test(item.name)),
-    ...list.filter((item) => !PREFERRED_WARMUP.test(item.name)),
-  ];
+  // Prefer the implement the session actually uses, then the usual picks.
+  const ordered = (list: typeof menu.warmups) => {
+    const rank = (item: (typeof menu.warmups)[number]) =>
+      (preference?.test(item.name) ? 2 : 0) + (PREFERRED_WARMUP.test(item.name) ? 1 : 0);
+    return [...list].sort((left, right) => rank(right) - rank(left));
+  };
   const chosen = [
     ordered(general)[0],
     ordered(activation)[0],
@@ -309,7 +335,7 @@ export function buildClassFromAi(input: {
     focus: input.assignment.focus,
     format: input.assignment.pieces[0]?.scheme.type ?? "for_time",
     summary,
-    warmup: buildWarmup(input.assignment, input.items, input.caps, input.random),
+    warmup: buildWarmup(input.assignment, input.items, input.caps, input.random, pieces),
     warmupDurationMin: 10,
     prep: buildPrep(input.assignment, input.items, input.caps, input.random, pieces),
     prepDurationMin: 7,
@@ -386,7 +412,7 @@ export function buildFallbackClass(input: {
     focus: input.assignment.focus,
     format: input.assignment.pieces[0]?.scheme.type ?? "for_time",
     summary,
-    warmup: buildWarmup(input.assignment, input.items, input.caps, input.random),
+    warmup: buildWarmup(input.assignment, input.items, input.caps, input.random, pieces),
     warmupDurationMin: 10,
     prep: buildPrep(input.assignment, input.items, input.caps, input.random, pieces),
     prepDurationMin: 7,

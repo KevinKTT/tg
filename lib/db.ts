@@ -755,6 +755,8 @@ export function deleteDay(date: string) {
 }
 
 export type GeneratedPart = {
+  /** Existing part id when a manual edit updates an in-place piece. */
+  id?: number;
   name: string;
   kind: "strength" | "metcon" | "skill";
   format: string;
@@ -846,6 +848,208 @@ export function saveGeneratedDay(input: {
     insertPart.run(trackId, 100, "cooldown", "Cool-down", "", body.cooldown, null, body.cooldownDurationMin, "none", "desc", null, "", "");
   });
   tx();
+}
+
+export class ScoreClearRequiredError extends Error {
+  readonly count: number;
+  constructor(count: number) {
+    super(`${count} logged score${count === 1 ? "" : "s"} would be cleared.`);
+    this.name = "ScoreClearRequiredError";
+    this.count = count;
+  }
+}
+
+/**
+ * Update a day in place. Existing parts keep their ids, so scores survive when
+ * the score type does not change. Removed pieces and score-type changes clear
+ * only the scores they own, and only when the caller has confirmed.
+ */
+export function saveDayEdits(input: {
+  date: string;
+  title: string;
+  stimulus: string;
+  source: string;
+  sourceText: string;
+  focus: string;
+  format: string;
+  program?: string;
+  status?: string;
+  snapshot: string;
+  track: GeneratedTrack;
+  confirmScoreClear?: boolean;
+}): { clearedScores: number } {
+  const db = getDb();
+  const direction = (scoreType: string) => (scoreType === "time" ? "asc" : "desc");
+  const tx = db.transaction(() => {
+    const existingDay = db.prepare("SELECT id FROM workout_days WHERE date = ?").get(input.date) as { id: number } | undefined;
+    let dayId: number;
+    if (existingDay) {
+      dayId = existingDay.id;
+      db.prepare(
+        `UPDATE workout_days
+         SET title = ?, stimulus = ?, source = ?, source_text = ?, focus = ?, format = ?, program = ?, status = ?, equipment_snapshot = ?
+         WHERE id = ?`,
+      ).run(
+        input.title,
+        input.stimulus,
+        input.source,
+        input.sourceText,
+        input.focus,
+        input.format,
+        input.program ?? "",
+        input.status ?? "published",
+        input.snapshot,
+        dayId,
+      );
+    } else {
+      const inserted = db
+        .prepare(
+          `INSERT INTO workout_days (date, title, stimulus, source, source_text, focus, format, program, status, equipment_snapshot)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          input.date,
+          input.title,
+          input.stimulus,
+          input.source,
+          input.sourceText,
+          input.focus,
+          input.format,
+          input.program ?? "",
+          input.status ?? "published",
+          input.snapshot,
+        );
+      dayId = Number(inserted.lastInsertRowid);
+    }
+
+    const existingTrack = db
+      .prepare("SELECT id FROM workout_tracks WHERE day_id = ? AND track = ?")
+      .get(dayId, DAY_TRACK) as { id: number } | undefined;
+    let trackId: number;
+    if (existingTrack) {
+      trackId = existingTrack.id;
+      db.prepare("UPDATE workout_tracks SET summary = ? WHERE id = ?").run(input.track.summary, trackId);
+    } else {
+      const inserted = db
+        .prepare("INSERT INTO workout_tracks (day_id, track, summary) VALUES (?, ?, ?)")
+        .run(dayId, DAY_TRACK, input.track.summary);
+      trackId = Number(inserted.lastInsertRowid);
+    }
+
+    const existingParts = db
+      .prepare("SELECT id, kind, score_type FROM workout_parts WHERE track_id = ? ORDER BY sort_order, id")
+      .all(trackId) as { id: number; kind: string; score_type: string }[];
+    const scoreCount = db.prepare("SELECT COUNT(*) AS n FROM scores WHERE part_id = ?");
+    const countScores = (partId: number) => (scoreCount.get(partId) as { n: number }).n;
+
+    const heroKinds = new Set(["strength", "metcon", "skill"]);
+    const incomingIds = new Set(
+      input.track.parts.flatMap((part) => (part.id && Number.isInteger(part.id) ? [part.id] : [])),
+    );
+    const existingHero = existingParts.filter((part) => heroKinds.has(part.kind));
+    const removed = existingHero.filter((part) => !incomingIds.has(part.id));
+    const existingById = new Map(existingParts.map((part) => [part.id, part]));
+
+    let wouldClear = 0;
+    for (const part of removed) wouldClear += countScores(part.id);
+    for (const part of input.track.parts) {
+      if (!part.id) continue;
+      const old = existingById.get(part.id);
+      if (old && old.score_type !== part.scoreType) wouldClear += countScores(part.id);
+    }
+    if (wouldClear > 0 && !input.confirmScoreClear) {
+      throw new ScoreClearRequiredError(wouldClear);
+    }
+
+    let clearedScores = 0;
+    for (const part of removed) {
+      clearedScores += countScores(part.id);
+      db.prepare("DELETE FROM workout_parts WHERE id = ?").run(part.id);
+    }
+
+    const updatePartRow = db.prepare(
+      `UPDATE workout_parts
+       SET sort_order = ?, kind = ?, name = ?, format = ?, body = ?, time_cap_sec = ?, estimated_duration_min = ?,
+           score_type = ?, score_direction = ?, reps_per_round = ?, scheme_json = ?, movements_json = ?
+       WHERE id = ?`,
+    );
+    const insertPartRow = db.prepare(
+      `INSERT INTO workout_parts
+        (track_id, sort_order, kind, name, format, body, time_cap_sec, estimated_duration_min, score_type, score_direction, reps_per_round, scheme_json, movements_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+
+    input.track.parts.forEach((part, index) => {
+      const sortOrder = index + 2;
+      if (part.id) {
+        const old = existingById.get(part.id);
+        if (old && old.score_type !== part.scoreType) {
+          clearedScores += countScores(part.id);
+          db.prepare("DELETE FROM scores WHERE part_id = ?").run(part.id);
+        }
+        if (old) {
+          updatePartRow.run(
+            sortOrder,
+            part.kind,
+            part.name,
+            part.format,
+            part.details,
+            part.timeCapMin ? Math.round(part.timeCapMin * 60) : null,
+            part.estimatedDurationMin,
+            part.scoreType,
+            direction(part.scoreType),
+            part.repsPerRound,
+            part.scheme ? JSON.stringify(part.scheme) : "",
+            part.movements ? JSON.stringify(part.movements) : "",
+            part.id,
+          );
+          return;
+        }
+      }
+      // An id from another day (or no id) becomes a new piece.
+      insertPartRow.run(
+        trackId,
+        sortOrder,
+        part.kind,
+        part.name,
+        part.format,
+        part.details,
+        part.timeCapMin ? Math.round(part.timeCapMin * 60) : null,
+        part.estimatedDurationMin,
+        part.scoreType,
+        direction(part.scoreType),
+        part.repsPerRound,
+        part.scheme ? JSON.stringify(part.scheme) : "",
+        part.movements ? JSON.stringify(part.movements) : "",
+      );
+    });
+
+    const upsertSpecial = (kind: string, name: string, sortOrder: number, body: string, duration: number | null) => {
+      const existing = existingParts.find((part) => part.kind === kind);
+      if (existing) {
+        db.prepare(
+          `UPDATE workout_parts
+           SET sort_order = ?, name = ?, format = '', body = ?, time_cap_sec = NULL, estimated_duration_min = ?,
+               score_type = 'none', score_direction = 'desc', reps_per_round = NULL, scheme_json = '', movements_json = ''
+           WHERE id = ?`,
+        ).run(sortOrder, name, body, duration, existing.id);
+      } else {
+        insertPartRow.run(trackId, sortOrder, kind, name, "", body, null, duration, "none", "desc", null, "", "");
+      }
+    };
+
+    upsertSpecial("warmup", "Warm-up", 0, input.track.warmup, input.track.warmupDurationMin);
+    if (input.track.prep.trim()) {
+      upsertSpecial("prep", "Workout prep", 1, input.track.prep, input.track.prepDurationMin);
+    } else {
+      const prep = existingParts.find((part) => part.kind === "prep");
+      if (prep) db.prepare("DELETE FROM workout_parts WHERE id = ?").run(prep.id);
+    }
+    upsertSpecial("cooldown", "Cool-down", 100, input.track.cooldown, input.track.cooldownDurationMin);
+
+    return { clearedScores };
+  });
+  return tx();
 }
 
 function manualScheme(scoreType: GeneratedPart["scoreType"], capMin: number | null): Scheme | null {
