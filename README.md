@@ -124,7 +124,23 @@ Compose publishes `127.0.0.1:3000` only. Reach it over a private tunnel or VPN â
 tailscale serve --bg --https=443 http://127.0.0.1:3000
 ```
 
-Do not publish on `0.0.0.0` or expose it to the internet. The app does not authenticate, so the tunnel or VPN is the access boundary.
+Do not publish on `0.0.0.0` or expose it to the internet. The app does not authenticate, so the tunnel or VPN is the access boundary. Use Tailscale Serve or a VPN; do not use Tailscale Funnel or any other public tunnel.
+
+### Security
+
+Responses include baseline hardening headers: no MIME sniffing, no framing, a restrictive referrer policy, a minimal CSP, and a permissions policy that allows the screen wake lock while disabling camera, microphone, geolocation, payment, and USB. The app also sends `Cache-Control: no-store` for API responses and `noindex` for pages. HSTS belongs at the HTTPS proxy or tunnel.
+
+Dependencies use a seven-day release cooldown through `.npmrc`:
+
+```bash
+# Normal installs only resolve versions published more than seven days ago.
+npm install
+
+# Deliberately bypass the cooldown for an urgent security fix.
+npm install <package>@<version> --min-release-age=0
+```
+
+Dependabot version updates use the same seven-day cooldown; Dependabot security updates still bypass it. The `.npmrc` window is enforced by npm 11+; older npm versions ignore it. `npm ci` always installs the exact reviewed lockfile, so Docker builds and CI remain deterministic either way.
 
 ### Backups
 
@@ -133,7 +149,11 @@ Back up the host directory (`TG_DATA_PATH`) on your normal schedule; a filesyste
 ## Checks
 
 ```bash
+npm audit --audit-level=high
 npm run lint
 npm run typecheck
 npm test
+npm run build
 ```
+
+Dependency cooldown note: `npm audit fix` may refuse to install a patch published less than seven days ago. Override deliberately with `npm audit fix --min-release-age=0` when the fix is urgent.
