@@ -79,7 +79,7 @@ export function prestartCues(previous: number, next: number): PrestartCue[] {
   const cues: PrestartCue[] = [];
   for (let second = previous - 1; second >= next; second -= 1) {
     if (second === 0) cues.push("go");
-    else if (second >= 1 && second <= 3) cues.push("tick");
+    else if (second >= 1 && second <= 5) cues.push("tick");
   }
   return cues;
 }
@@ -231,6 +231,26 @@ export function splitElapsed(elapsedSec: number): { minutes: number; seconds: nu
   const total = Math.round(elapsedSec);
   if (total <= 0) return null;
   return { minutes: Math.floor(total / 60), seconds: total % 60 };
+}
+
+export function clockTotalSec(plan: ClockPlan): number | null {
+  if (plan.seconds <= 0) return null;
+  if (plan.kind === "down" || plan.kind === "capped") return plan.seconds;
+  if (plan.kind === "minute") return plan.count > 0 ? plan.count * plan.seconds : null;
+  if (plan.kind === "interval") {
+    return plan.count > 0 ? plan.count * (plan.seconds + plan.restSec) : null;
+  }
+  return null;
+}
+
+// Whole minutes left, rounded up. A 12-minute clock is 12 at the start, then
+// drops to 11 at 11:00, down to 1 at 1:00, and returns null at zero.
+export function minutesRemaining(plan: ClockPlan, elapsedSec: number): number | null {
+  const total = clockTotalSec(plan);
+  if (total == null) return null;
+  const left = total - Math.max(0, Math.floor(elapsedSec));
+  if (left <= 0) return null;
+  return Math.ceil(left / 60);
 }
 
 function intervalFace(plan: ClockPlan, elapsed: number): ClockFace {

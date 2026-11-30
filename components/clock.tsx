@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { saveScore } from "@/lib/actions";
 import {
   clockFace,
+  minutesRemaining,
   OPEN_CLOCK,
   PRESTART_SEC,
   prestartCues,
@@ -35,6 +36,9 @@ type ClockContextValue = {
   now: number;
   armedUntil: number;
   session: SessionState | null;
+  keepAwake: boolean;
+  wakeSupported: boolean;
+  toggleKeepAwake: () => void;
   register: (next: ClockWorkout | null) => void;
   tapWorkout: (id?: number) => void;
   pauseWorkout: () => void;
@@ -78,6 +82,9 @@ export function ClockProvider({ children }: { children: React.ReactNode }) {
   const [now, setNow] = useState(0);
   const [armedUntil, setArmedUntil] = useState(0);
   const [session, setSession] = useState<SessionState | null>(null);
+  const [keepAwake, setKeepAwake] = useState(false);
+  const [wakeSupported, setWakeSupported] = useState(false);
+  const keepAwakeRef = useRef(false);
   const workoutActiveRef = useRef(false);
   const workoutRunningSinceRef = useRef<number | null>(null);
   const workoutAccumulatedRef = useRef(0);
@@ -109,6 +116,31 @@ export function ClockProvider({ children }: { children: React.ReactNode }) {
       // Storage can be blocked.
     }
   }, [session]);
+
+  useEffect(() => {
+    const supported = "wakeLock" in navigator;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setWakeSupported(supported);
+    try {
+      const saved = supported && localStorage.getItem("tg-keep-awake") === "1";
+      keepAwakeRef.current = saved;
+      setKeepAwake(saved);
+    } catch {
+      // Storage can be blocked. The switch still works for this view.
+    }
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
+  const toggleKeepAwake = useCallback(() => {
+    const next = !keepAwakeRef.current;
+    keepAwakeRef.current = next;
+    setKeepAwake(next);
+    try {
+      localStorage.setItem("tg-keep-awake", next ? "1" : "0");
+    } catch {
+      // Storage can be blocked; the choice still applies for this view.
+    }
+  }, []);
 
   const register = useCallback((next: ClockWorkout | null) => {
     if (next) {
@@ -301,22 +333,44 @@ export function ClockProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearInterval(id);
   }, [ticking, startWorkout]);
 
+  const wakeWanted = keepAwake || ticking;
+
   useEffect(() => {
-    if (!ticking || !("wakeLock" in navigator)) return;
+    if (!wakeWanted || !("wakeLock" in navigator)) return;
     let lock: WakeLockSentinel | null = null;
     let cancelled = false;
-    navigator.wakeLock
-      .request("screen")
-      .then((sentinel) => {
-        if (cancelled) void sentinel.release();
-        else lock = sentinel;
-      })
-      .catch(() => undefined);
+
+    function acquire() {
+      if (cancelled || document.visibilityState !== "visible") return;
+      if (lock && !lock.released) return;
+      navigator.wakeLock
+        .request("screen")
+        .then((sentinel) => {
+          if (cancelled) {
+            void sentinel.release();
+            return;
+          }
+          lock = sentinel;
+          sentinel.addEventListener("release", () => {
+            if (lock === sentinel) lock = null;
+          });
+        })
+        .catch(() => undefined);
+    }
+
+    function onVisibility() {
+      if (document.visibilityState === "visible") acquire();
+    }
+
+    acquire();
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       cancelled = true;
+      document.removeEventListener("visibilitychange", onVisibility);
       void lock?.release();
+      lock = null;
     };
-  }, [ticking]);
+  }, [wakeWanted]);
 
   const value = useMemo(
     () => ({
@@ -329,6 +383,9 @@ export function ClockProvider({ children }: { children: React.ReactNode }) {
       now,
       armedUntil,
       session,
+      keepAwake,
+      wakeSupported,
+      toggleKeepAwake,
       register,
       tapWorkout,
       pauseWorkout,
@@ -347,6 +404,9 @@ export function ClockProvider({ children }: { children: React.ReactNode }) {
       now,
       armedUntil,
       session,
+      keepAwake,
+      wakeSupported,
+      toggleKeepAwake,
       register,
       tapWorkout,
       pauseWorkout,
@@ -364,6 +424,29 @@ export function useClock() {
   const value = useContext(ClockContext);
   if (!value) throw new Error("Clock is missing.");
   return value;
+}
+
+export function KeepAwakeToggle() {
+  const { keepAwake, wakeSupported, toggleKeepAwake } = useClock();
+  const label = keepAwake ? "Screen stays awake. Tap to allow sleep" : "Keep the screen awake";
+  return (
+    <button
+      type="button"
+      className="awake-toggle"
+      data-on={keepAwake ? "true" : "false"}
+      aria-label={label}
+      aria-pressed={keepAwake}
+      title={wakeSupported ? label : "This browser does not support screen wake lock"}
+      disabled={!wakeSupported}
+      onClick={toggleKeepAwake}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6" />
+      </svg>
+      <span className="awake-label">Awake</span>
+    </button>
+  );
 }
 
 export function SessionClock() {
@@ -420,7 +503,9 @@ export function WorkoutClock({ partId }: { partId: number }) {
   const face = clockFace(plan, elapsed);
   const armed = running && armedUntil > now;
   const second = counting && countdownUntil ? prestartSecond(Math.max(0, (countdownUntil - now) / 1000)) : 0;
+  const sticky = counting || workoutStarted;
   const mark = useRef(face.mark);
+  const warnedMinute = useRef<number | null>(null);
   const [rounds, setRounds] = useState(0);
 
   useEffect(() => {
@@ -444,6 +529,24 @@ export function WorkoutClock({ partId }: { partId: number }) {
     if (face.mark > mark.current) beep();
     mark.current = face.mark;
   }, [face.mark, running, paused]);
+
+  useEffect(() => {
+    if (!running) {
+      warnedMinute.current = null;
+      return;
+    }
+    const left = minutesRemaining(plan, elapsed);
+    if (left == null) return;
+    const previous = warnedMinute.current;
+    if (previous == null) {
+      warnedMinute.current = left;
+      return;
+    }
+    if (left < previous) {
+      if (left >= 1 && left <= 5) minuteBeeps(left);
+      warnedMinute.current = left;
+    }
+  }, [running, plan, elapsed]);
 
   useEffect(() => {
     if (!onWorkout && countdownUntil != null) cancelWorkout();
@@ -475,7 +578,7 @@ export function WorkoutClock({ partId }: { partId: number }) {
           : "Start workout clock";
 
   return (
-    <div className="workout-clock-wrap">
+    <div className="workout-clock-wrap" data-sticky={sticky ? "true" : "false"}>
       <div className="clock-row">
         <button
           type="button"
@@ -544,26 +647,33 @@ function unlockAudio() {
   if (audio.state === "suspended") void audio.resume();
 }
 
-function tone(freq: number, duration: number, peak: number) {
+function tone(freq: number, duration: number, peak: number, delay = 0) {
   unlockAudio();
   if (!audio) return;
   const osc = audio.createOscillator();
   const gain = audio.createGain();
-  const start = audio.currentTime;
+  const start = audio.currentTime + delay;
+  osc.type = "triangle";
   osc.frequency.value = freq;
   gain.gain.setValueAtTime(0.0001, start);
   gain.gain.exponentialRampToValueAtTime(peak, start + 0.02);
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   osc.connect(gain);
   gain.connect(audio.destination);
-  osc.start();
+  osc.start(start);
   osc.stop(start + duration + 0.02);
 }
 
 function beep() {
-  tone(880, 0.18, 0.08);
+  tone(880, 0.2, 0.38);
 }
 
 function goBeep() {
-  tone(660, 0.45, 0.1);
+  tone(1046.5, 0.55, 0.55);
+}
+
+function minuteBeeps(count: number) {
+  for (let index = 0; index < count; index += 1) {
+    tone(740, 0.15, 0.42, index * 0.24);
+  }
 }

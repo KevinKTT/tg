@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AthleteRow } from "@/lib/db";
 import { AthleteProvider, AthleteSwitch } from "./athlete";
 import { AthleteGate } from "./athlete-gate";
-import { ClockProvider, SessionClock } from "./clock";
+import { ClockProvider, KeepAwakeToggle, SessionClock } from "./clock";
 
 const LINKS = [
   { href: "/", label: "Today" },
@@ -42,12 +42,25 @@ export function Shell({ children, owned, members }: { children: React.ReactNode;
 function Frame({ children, owned }: { children: React.ReactNode; owned: number }) {
   const pathname = usePathname();
   const [menuPath, setMenuPath] = useState<string | null>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const topbarRef = useRef<HTMLElement>(null);
   const settingsOpen = menuPath === pathname;
   const settingsOn = SETTINGS.some((link) => pathname.startsWith(link.href));
 
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    const shell = shellRef.current;
+    const bar = topbarRef.current;
+    if (!shell || !bar) return;
+    const update = () => shell.style.setProperty("--topbar-h", `${bar.offsetHeight}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(bar);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -61,25 +74,24 @@ function Frame({ children, owned }: { children: React.ReactNode; owned: number }
 
   return (
     <>
-      <div className="shell">
-        <div className="top-stack">
-          <header className="topbar">
-            <Link href="/" className="logo" aria-label="the garage">
-              tg
-            </Link>
-            <span className="word">the garage</span>
-            <AthleteSwitch className="desktop-switch" />
-            <nav className="top-nav" aria-label="Primary">
-              {LINKS.map((link) => (
-                <Link key={link.href} href={link.href} data-on={on(pathname, link.href)}>
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-            <AthleteSwitch />
-          </header>
-          <SessionClock />
-        </div>
+      <div className="shell" ref={shellRef}>
+        <SessionClock />
+        <header className="topbar" ref={topbarRef}>
+          <Link href="/" className="logo" aria-label="the garage">
+            tg
+          </Link>
+          <span className="word">the garage</span>
+          <AthleteSwitch className="desktop-switch" />
+          <nav className="top-nav" aria-label="Primary">
+            {LINKS.map((link) => (
+              <Link key={link.href} href={link.href} data-on={on(pathname, link.href)}>
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+          <AthleteSwitch />
+          <KeepAwakeToggle />
+        </header>
         {owned === 0 && pathname !== "/equipment" ? (
           <Link href="/equipment" className="banner">
             Mark what you own in Equipment before generating workouts.

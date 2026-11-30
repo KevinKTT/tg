@@ -5,6 +5,7 @@ import {
   clockPlan,
   clockPlanForScheme,
   clockWorkout,
+  minutesRemaining,
   prestartCues,
   prestartSecond,
   roundTotal,
@@ -147,7 +148,7 @@ test("the metcon is the default clock", () => {
   assert.equal(workout?.parts.length, 2);
 });
 
-test("prestart counts from 10 and beeps on 3, 2, 1, and go", () => {
+test("prestart counts from 10 and beeps on 5, 4, 3, 2, 1, and go", () => {
   assert.equal(prestartSecond(10), 10);
   assert.equal(prestartSecond(9.2), 10);
   assert.equal(prestartSecond(9), 9);
@@ -157,11 +158,13 @@ test("prestart counts from 10 and beeps on 3, 2, 1, and go", () => {
   assert.equal(prestartSecond(12), 10);
   assert.deepEqual(prestartCues(10, 10), []);
   assert.deepEqual(prestartCues(10, 9), []);
+  assert.deepEqual(prestartCues(6, 5), ["tick"]);
+  assert.deepEqual(prestartCues(5, 4), ["tick"]);
   assert.deepEqual(prestartCues(4, 3), ["tick"]);
   assert.deepEqual(prestartCues(3, 2), ["tick"]);
   assert.deepEqual(prestartCues(2, 1), ["tick"]);
   assert.deepEqual(prestartCues(1, 0), ["go"]);
-  assert.deepEqual(prestartCues(4, 0), ["tick", "tick", "tick", "go"]);
+  assert.deepEqual(prestartCues(6, 0), ["tick", "tick", "tick", "tick", "tick", "go"]);
 });
 
 test("session clock accumulates only while running", () => {
@@ -182,4 +185,30 @@ test("round counter knows its total and when to show", () => {
 test("elapsed time splits into the score fields", () => {
   assert.deepEqual(splitElapsed(187), { minutes: 3, seconds: 7 });
   assert.equal(splitElapsed(0), null);
+});
+
+test("minute warnings count down for timed clocks", () => {
+  const amrap = clockPlanForScheme({ type: "amrap", minutes: 12 });
+  assert.equal(minutesRemaining(amrap, 0), 12);
+  assert.equal(minutesRemaining(amrap, 419), 6);
+  assert.equal(minutesRemaining(amrap, 420), 5);
+  assert.equal(minutesRemaining(amrap, 480), 4);
+  assert.equal(minutesRemaining(amrap, 660), 1);
+  assert.equal(minutesRemaining(amrap, 720), null);
+
+  const capped = clockPlan("for_time", part({ timeCapSec: 600 }));
+  assert.equal(minutesRemaining(capped, 60), 9);
+  assert.equal(minutesRemaining(capped, 300), 5);
+  assert.equal(minutesRemaining(capped, 600), null);
+
+  const emom = clockPlanForScheme({ type: "emom", minutes: 10 });
+  assert.equal(minutesRemaining(emom, 0), 10);
+  assert.equal(minutesRemaining(emom, 540), 1);
+
+  const intervals = clockPlanForScheme({ type: "intervals", rounds: 6, workSec: 60, restSec: 60, task: "amrap" });
+  assert.equal(minutesRemaining(intervals, 0), 12);
+  assert.equal(minutesRemaining(intervals, 720), null);
+
+  const open = clockPlan("for_time", part());
+  assert.equal(minutesRemaining(open, 300), null);
 });
