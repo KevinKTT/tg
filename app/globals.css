@@ -20,68 +20,66 @@
 
 :root {
   color-scheme: light;
-  --bg: #eef2ef;
-  --raised: #e3e9e5;
-  --card: #fbfdfc;
-  --line: #c7d2cd;
-  --ink: #0b1620;
-  --muted: #52636c;
-  --faint: #74858d;
-  --accent: #c2410c;
-  --accent-bright: #ff5a1f;
-  --on-accent: #160803;
-  --session: #007286;
-  --on-session: #effeff;
-  --good: #1b7a4c;
-  --bad: #b42334;
-  --cobalt: #2447d8;
-  --lime: #b8e62f;
-  --phase-warmup: #007286;
-  --phase-prep: #5b3fc4;
-  --phase-strength: #1f4fff;
-  --phase-metcon: #c2410c;
-  --phase-skill: #b01f6b;
-  --phase-cooldown: #1b7a4c;
-  --grid: rgba(11, 22, 32, 0.055);
-  --accent-soft: rgba(255, 90, 31, 0.12);
-  --session-soft: rgba(0, 114, 134, 0.1);
-  --good-soft: rgba(27, 122, 76, 0.1);
-  --bad-soft: rgba(180, 35, 52, 0.1);
-  --hard-shadow: 5px 5px 0 rgba(11, 22, 32, 0.12);
-  --hard-shadow-strong: 6px 6px 0 rgba(11, 22, 32, 0.2);
+  --bg: #fff8ef;
+  --raised: #fff0de;
+  --card: #ffffff;
+  --line: #eddcc8;
+  --ink: #251b13;
+  --muted: #6e6054;
+  --faint: #7d6f64;
+  --accent: #bf430f;
+  --on-accent: #2b1206;
+  --session: #2f6f8f;
+  --on-session: #f2fffd;
+  --good: #237544;
+  --bad: #c72f46;
+  --phase-warmup: #2f6f8f;
+  --phase-prep: #6f4fc7;
+  --phase-strength: #3d6f9e;
+  --phase-metcon: #bf430f;
+  --phase-skill: #b02470;
+  --phase-cooldown: #237544;
+  --glow-a: rgba(255, 132, 66, 0.18);
+  --glow-b: rgba(47, 111, 143, 0.12);
+  --glass: rgba(255, 250, 243, 0.88);
+  --shadow-card: 0 18px 40px -28px rgba(86, 53, 28, 0.55);
+  --shadow-lift: 0 24px 50px -30px rgba(86, 53, 28, 0.62);
+  --accent-soft: rgba(232, 91, 27, 0.12);
+  --session-soft: rgba(47, 111, 143, 0.12);
+  --good-soft: rgba(44, 138, 78, 0.12);
+  --bad-soft: rgba(199, 47, 70, 0.1);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #070c12;
-  --raised: #0e161f;
-  --card: #111b25;
-  --line: #263640;
-  --ink: #edf5f7;
-  --muted: #9db1bb;
-  --faint: #6f8792;
-  --accent: #ff713b;
-  --accent-bright: #ff713b;
-  --on-accent: #190a04;
-  --session: #35e0e8;
-  --on-session: #04181a;
-  --good: #8be36a;
-  --bad: #ff6b7d;
-  --cobalt: #7c9bff;
-  --lime: #c7f04a;
-  --phase-warmup: #35e0e8;
+  --bg: #100d0b;
+  --raised: #191410;
+  --card: #211a15;
+  --line: #3b2f26;
+  --ink: #f8f1e7;
+  --muted: #b9a999;
+  --faint: #978676;
+  --accent: #ff8442;
+  --on-accent: #271006;
+  --session: #7fb8c9;
+  --on-session: #04201d;
+  --good: #96e37d;
+  --bad: #ff7b8c;
+  --phase-warmup: #7fb8c9;
   --phase-prep: #b79bff;
-  --phase-strength: #7c9bff;
-  --phase-metcon: #ff713b;
+  --phase-strength: #8aa9cf;
+  --phase-metcon: #ff8442;
   --phase-skill: #ff8fc7;
-  --phase-cooldown: #8be36a;
-  --grid: rgba(237, 245, 247, 0.05);
-  --accent-soft: rgba(255, 113, 59, 0.14);
-  --session-soft: rgba(53, 224, 232, 0.12);
-  --good-soft: rgba(139, 227, 106, 0.12);
-  --bad-soft: rgba(255, 107, 125, 0.12);
-  --hard-shadow: 5px 5px 0 rgba(0, 0, 0, 0.52);
-  --hard-shadow-strong: 6px 6px 0 rgba(0, 0, 0, 0.68);
+  --phase-cooldown: #96e37d;
+  --glow-a: rgba(255, 132, 66, 0.17);
+  --glow-b: rgba(127, 184, 201, 0.12);
+  --glass: rgba(16, 13, 11, 0.85);
+  --shadow-card: 0 20px 50px -30px rgba(0, 0, 0, 0.9);
+  --shadow-lift: 0 30px 70px -34px rgba(0, 0, 0, 0.95);
+  --accent-soft: rgba(255, 132, 66, 0.14);
+  --session-soft: rgba(127, 184, 201, 0.14);
+  --good-soft: rgba(150, 227, 125, 0.13);
+  --bad-soft: rgba(255, 123, 140, 0.12);
 }
 
 * {
@@ -99,15 +97,14 @@ html {
 
 body {
   margin: 0;
-  background-color: var(--bg);
-  background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 26px 26px;
+  background:
+    radial-gradient(1100px 480px at 4% -8%, var(--glow-a), transparent 62%),
+    radial-gradient(900px 520px at 104% 8%, var(--glow-b), transparent 58%),
+    var(--bg);
   color: var(--ink);
   font-family: var(--font-sans), sans-serif;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 ::selection {
@@ -161,59 +158,58 @@ input[type="checkbox"] {
   z-index: 30;
   margin: 0 -0.35rem;
   padding: env(safe-area-inset-top) 0.35rem 0;
-  background: color-mix(in srgb, var(--bg) 94%, transparent);
-  border-bottom: 2px solid color-mix(in srgb, var(--ink) 80%, var(--line));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--glass);
+  background: linear-gradient(to bottom, var(--glass), color-mix(in srgb, var(--glass) 72%, transparent));
+  border-bottom: 1px solid var(--line);
+  border-bottom-color: color-mix(in srgb, var(--line) 72%, transparent);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
 }
 
 .top-shell::after {
   content: "";
   position: absolute;
   left: 0.35rem;
-  bottom: -2px;
-  width: 4.5rem;
-  height: 2px;
-  background: var(--accent-bright);
+  right: 0.35rem;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--session), transparent);
+  opacity: 0.42;
   pointer-events: none;
 }
 
 .topbar {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.8rem 0 0.55rem;
+  gap: 0.65rem;
+  padding: 0.9rem 0 0.55rem;
 }
 
 .logo {
-  display: grid;
-  place-items: center;
-  width: 2.1rem;
-  height: 2.1rem;
-  flex: 0 0 auto;
-  border: 1.5px solid var(--ink);
-  border-radius: 0.35rem;
-  background: var(--accent-bright);
-  color: var(--on-accent);
   font-family: var(--font-mono), monospace;
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: -0.09em;
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: -0.08em;
   line-height: 1;
-  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--accent);
+  background: linear-gradient(135deg, var(--accent) 10%, var(--session) 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 16px var(--glow-a));
 }
 
 .word {
-  color: var(--faint);
-  font-family: var(--font-mono), monospace;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  color: var(--muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
 }
 
 .clock-dock {
-  padding: 0.25rem 0 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.3rem 0 0.65rem;
 }
 
 .clock-row {
@@ -232,17 +228,22 @@ input[type="checkbox"] {
   gap: 0.75rem;
   min-width: 0;
   margin: 0;
-  padding: 0.72rem 0.95rem 0.72rem 0.8rem;
-  border: 1.5px solid color-mix(in srgb, var(--clock-accent) 50%, var(--line));
-  border-left: 5px solid var(--clock-accent);
-  border-radius: 0.55rem;
+  padding: 0.72rem 0.95rem;
+  border: 1px solid var(--line);
+  border-color: color-mix(in srgb, var(--clock-accent) 36%, var(--line));
+  border-radius: 1.05rem;
   background: var(--card);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--clock-accent) 13%, var(--card)), var(--card) 58%);
   color: inherit;
   font: inherit;
   text-align: left;
   touch-action: manipulation;
-  box-shadow: 4px 4px 0 color-mix(in srgb, var(--clock-accent) 28%, transparent);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .clock[data-tone="session"] {
@@ -256,20 +257,21 @@ input[type="checkbox"] {
 }
 
 .clock:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 color-mix(in srgb, var(--clock-accent) 35%, transparent);
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--clock-accent) 62%, var(--line));
 }
 
 .clock:active {
-  transform: translate(1px, 1px);
-  box-shadow: 2px 2px 0 color-mix(in srgb, var(--clock-accent) 25%, transparent);
+  transform: translateY(0);
 }
 
 .clock[data-armed="true"],
 .clock[data-counting="true"],
 .clock[data-paused="true"] {
   border-color: var(--clock-accent);
-  box-shadow: 5px 5px 0 color-mix(in srgb, var(--clock-accent) 45%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--clock-accent) 28%, transparent),
+    var(--shadow-card);
 }
 
 .clock-readout {
@@ -282,29 +284,29 @@ input[type="checkbox"] {
 .clock-label {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.38rem;
   color: var(--clock-accent);
-  font-family: var(--font-mono), monospace;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
   line-height: 1;
   text-transform: uppercase;
 }
 
 .clock-dot {
-  width: 0.42rem;
-  height: 0.42rem;
+  width: 0.45rem;
+  height: 0.45rem;
   flex: 0 0 auto;
-  border-radius: 1px;
+  border-radius: 99px;
   background: var(--clock-accent);
+  box-shadow: 0 0 0 4px var(--clock-soft);
 }
 
 .clock-time {
   font-family: var(--font-mono), monospace;
   font-size: clamp(2.25rem, 7vw, 3rem);
-  font-weight: 800;
-  letter-spacing: -0.07em;
+  font-weight: 700;
+  letter-spacing: -0.06em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--clock-accent);
@@ -321,10 +323,9 @@ input[type="checkbox"] {
 
 .clock-caption {
   color: var(--ink);
-  font-family: var(--font-mono), monospace;
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -347,24 +348,20 @@ input[type="checkbox"] {
   flex: 0 0 auto;
   max-width: 6.5rem;
   padding: 0 0.8rem;
-  border: 1.5px solid var(--line);
-  border-radius: 0.4rem;
-  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1.05rem;
+  background: var(--raised);
   color: var(--muted);
-  font-family: var(--font-mono), monospace;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  box-shadow: 2px 2px 0 var(--line);
-  transition: transform 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  transition: color 0.16s ease, border-color 0.16s ease;
 }
 
 .clock-switch:hover {
-  transform: translate(-1px, -1px);
   color: var(--ink);
   border-color: var(--accent);
 }
@@ -384,20 +381,17 @@ input[type="checkbox"] {
   gap: 0.75rem;
   flex-wrap: wrap;
   margin-top: 0.55rem;
-  padding: 0 0.1rem;
+  padding: 0 0.15rem;
 }
 
 .round-label {
   color: var(--muted);
-  font-family: var(--font-mono), monospace;
-  font-size: 0.74rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.9rem;
 }
 
 .round-label strong {
   color: var(--ink);
-  font-size: 1.1rem;
+  font-size: 1.15rem;
 }
 
 .round-actions {
@@ -413,23 +407,22 @@ input[type="checkbox"] {
   gap: 0.42rem;
   min-height: 2.15rem;
   padding: 0 0.7rem;
-  border: 1.5px solid var(--line);
-  border-radius: 0.35rem;
-  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
   color: var(--muted);
-  font-family: var(--font-mono), monospace;
-  font-size: 0.66rem;
+  font: inherit;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   touch-action: manipulation;
-  box-shadow: 2px 2px 0 var(--line);
-  transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
 
 .awake-toggle:hover {
-  color: var(--good);
-  border-color: var(--good);
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--good) 55%, var(--line));
 }
 
 .awake-toggle[data-on="true"] {
@@ -448,7 +441,7 @@ input[type="checkbox"] {
   height: 0.42rem;
   flex: 0 0 auto;
   border: 1.5px solid currentColor;
-  border-radius: 1px;
+  border-radius: 50%;
   background: transparent;
   opacity: 0.55;
 }
@@ -457,6 +450,7 @@ input[type="checkbox"] {
   border-color: var(--good);
   background: var(--good);
   opacity: 1;
+  box-shadow: 0 0 0 3px var(--good-soft);
 }
 
 .theme-toggle {
@@ -465,21 +459,23 @@ input[type="checkbox"] {
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 2.15rem;
-  height: 2.15rem;
+  width: 2.25rem;
+  height: 2.25rem;
   padding: 0;
-  border: 1.5px solid var(--line);
-  border-radius: 0.35rem;
-  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background:
+    linear-gradient(135deg, var(--accent-soft), transparent 48%),
+    linear-gradient(315deg, var(--session-soft), var(--raised) 62%);
   color: var(--ink);
   touch-action: manipulation;
-  box-shadow: 2px 2px 0 var(--line);
-  transition: transform 0.12s ease, border-color 0.12s ease;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--card) 70%, transparent);
+  transition: transform 0.16s ease, border-color 0.16s ease;
 }
 
 .theme-toggle:hover {
-  transform: translate(-1px, -1px);
-  border-color: var(--cobalt);
+  transform: rotate(-8deg);
+  border-color: var(--accent);
 }
 
 .theme-icon {
@@ -501,31 +497,27 @@ input[type="checkbox"] {
 .top-nav {
   display: none;
   margin-left: auto;
-  gap: 0.15rem;
+  gap: 0.2rem;
 }
 
 .top-nav a {
-  padding: 0.42rem 0.62rem;
-  border: 1.5px solid transparent;
-  border-radius: 0.35rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 999px;
   color: var(--muted);
-  font-family: var(--font-mono), monospace;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: color 0.16s ease, background 0.16s ease;
 }
 
 .top-nav a:hover {
   color: var(--ink);
-  border-color: var(--line);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
 .top-nav a[data-on="true"] {
-  color: var(--bg);
-  background: var(--ink);
-  border-color: var(--ink);
+  color: var(--on-accent);
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 64%, #ffd166));
+  box-shadow: 0 8px 20px -12px var(--accent);
 }
 
 .athlete-switch {
@@ -533,10 +525,10 @@ input[type="checkbox"] {
   min-width: 0;
   max-width: 58vw;
   margin-left: auto;
-  padding: 0.18rem;
-  border: 1.5px solid var(--line);
-  border-radius: 0.4rem;
-  background: var(--card);
+  padding: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -553,9 +545,9 @@ input[type="checkbox"] {
 }
 
 .switch-dot {
-  width: 0.42rem;
-  height: 0.42rem;
-  border-radius: 1px;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 99px;
   flex: 0 0 auto;
 }
 
@@ -565,19 +557,15 @@ input[type="checkbox"] {
   border: 0;
   background: transparent;
   color: var(--muted);
-  border-radius: 0.3rem;
-  min-height: 2.05rem;
-  padding: 0 0.75rem;
-  font-family: var(--font-mono), monospace;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+  border-radius: 999px;
+  min-height: 2.1rem;
+  padding: 0 0.8rem;
+  font-weight: 600;
+  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease;
 }
 
 .athlete-switch button[data-on="true"] {
-  background: var(--member-color, var(--accent-bright));
+  background: var(--member-color, var(--accent));
   color: var(--member-ink, var(--on-accent));
 }
 
@@ -587,7 +575,7 @@ input[type="checkbox"] {
 
 .seg button[data-on="true"],
 .chip[data-on="true"] {
-  background: var(--accent-bright);
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 64%, #ffd166));
   color: var(--on-accent);
 }
 
@@ -600,10 +588,11 @@ input[type="checkbox"] {
   grid-template-columns: repeat(5, 1fr);
   gap: 0.15rem;
   padding: 0.35rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--bg) 95%, transparent);
-  border-top: 2px solid color-mix(in srgb, var(--ink) 80%, var(--line));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--glass);
+  border-top: 1px solid var(--line);
+  border-top-color: color-mix(in srgb, var(--line) 75%, transparent);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
   z-index: 20;
 }
 
@@ -615,24 +604,18 @@ input[type="checkbox"] {
   gap: 0.15rem;
   width: 100%;
   border: 0;
-  border-radius: 0.35rem;
   background: transparent;
   color: var(--faint);
   font: inherit;
-  font-family: var(--font-mono), monospace;
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: 0.65rem;
   line-height: 1.1;
-  text-transform: uppercase;
-  padding: 0.28rem 0;
-  transition: color 0.12s ease, background 0.12s ease;
+  padding: 0.25rem 0;
+  transition: color 0.16s ease;
 }
 
 .bottom-nav > a[data-on="true"],
 .bottom-nav > .nav-more > button[data-on="true"] {
   color: var(--accent);
-  background: var(--accent-soft);
 }
 
 .nav-more {
@@ -658,10 +641,10 @@ input[type="checkbox"] {
   flex-direction: column;
   min-width: 9.5rem;
   padding: 0.3rem;
-  border: 1.5px solid var(--line);
-  border-radius: 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 0.95rem;
   background: var(--card);
-  box-shadow: var(--hard-shadow-strong);
+  box-shadow: var(--shadow-lift);
 }
 
 .settings-menu a {
@@ -670,9 +653,9 @@ input[type="checkbox"] {
   align-items: center;
   gap: 0.55rem;
   padding: 0.7rem 0.8rem;
-  border-radius: 0.35rem;
+  border-radius: 0.7rem;
   color: var(--ink);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 
 .settings-menu a[data-on="true"] {
@@ -692,13 +675,13 @@ input[type="checkbox"] {
 .card h2,
 .card h3 {
   margin: 0;
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  font-weight: 650;
+  letter-spacing: -0.03em;
 }
 
 .page-head h1 {
-  font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.35rem);
-  line-height: 1;
+  font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.3rem);
+  letter-spacing: -0.045em;
 }
 
 .muted {
@@ -720,11 +703,12 @@ input[type="checkbox"] {
 
 .card {
   background: var(--card);
-  border: 1.5px solid var(--line);
-  border-radius: 0.6rem;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--card) 92%, #fff), var(--card));
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
   padding: 1.05rem;
   margin-bottom: 0.85rem;
-  box-shadow: var(--hard-shadow);
+  box-shadow: var(--shadow-card);
 }
 
 .stack {
@@ -757,24 +741,28 @@ input[type="checkbox"] {
   position: relative;
   overflow: hidden;
   background: var(--card);
-  border: 1.5px solid var(--line);
-  border-radius: 0.6rem;
+  background:
+    radial-gradient(720px 260px at 0% 0%, var(--accent-soft), transparent 70%),
+    linear-gradient(160deg, color-mix(in srgb, var(--card) 94%, #fff), var(--card));
+  border: 1px solid var(--line);
+  border-radius: 1.35rem;
   padding: 1.25rem 1.15rem 1.45rem;
-  box-shadow: var(--hard-shadow-strong);
+  box-shadow: var(--shadow-lift);
 }
 
 .board::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
-  height: 5px;
-  background: var(--accent-bright);
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent), var(--session));
+  opacity: 0.9;
 }
 
 .board h2 {
   font-size: clamp(1.7rem, 1.4rem + 1.4vw, 2.15rem);
-  line-height: 1.02;
-  letter-spacing: -0.05em;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
 }
 
 .board-rewrite {
@@ -806,18 +794,14 @@ input[type="checkbox"] {
 .board-gear {
   margin: 0.45rem 0 0;
   color: var(--faint);
-  font-family: var(--font-mono), monospace;
-  font-size: 0.7rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.95rem;
 }
 
 .board-piece {
   --phase: var(--accent);
-  margin-top: 1.3rem;
-  padding: 0.95rem 0 0 0.8rem;
-  border-top: 1.5px solid var(--line);
-  border-left: 3px solid var(--phase);
+  margin-top: 1.35rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
 }
 
 .board-piece[data-kind="warmup"] {
@@ -849,24 +833,21 @@ input[type="checkbox"] {
   align-items: center;
   gap: 0.42rem;
   color: var(--phase);
-  font-family: var(--font-mono), monospace;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
 }
 
 .board-piece .kicker::before {
   content: "";
-  width: 0.42rem;
-  height: 0.42rem;
+  width: 0.4rem;
+  height: 0.4rem;
   flex: 0 0 auto;
-  border-radius: 1px;
+  border-radius: 99px;
   background: var(--phase);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--phase) 16%, transparent);
 }
 
 .board-hero {
-  padding-left: 0.95rem;
-  border-left-width: 5px;
+  padding-left: 0.9rem;
+  border-left: 3px solid var(--phase);
 }
 
 .board-piece-name {
@@ -877,20 +858,20 @@ input[type="checkbox"] {
 .board-scheme {
   margin: 0.25rem 0 0.85rem;
   font-size: clamp(1.35rem, 1.15rem + 1vw, 1.7rem);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
 }
 
 .board-cap {
   color: var(--phase);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .move-list {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.62rem;
 }
 
 .move {
@@ -901,30 +882,30 @@ input[type="checkbox"] {
   align-items: baseline;
   width: calc(100% + 0.9rem);
   margin: 0 -0.45rem;
-  padding: 0.22rem 0.45rem;
+  padding: 0.18rem 0.45rem;
   border: 0;
-  border-radius: 0.3rem;
+  border-radius: 0.65rem;
   background: none;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background 0.12s ease;
+  transition: background 0.16s ease;
 }
 
 .move:hover {
-  background: color-mix(in srgb, var(--phase) 8%, transparent);
+  background: color-mix(in srgb, var(--phase) 7%, transparent);
 }
 
 .move:focus-visible {
   outline: 2px solid var(--phase);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
 .move-reps,
 .move-name {
   font-size: 1.42rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -936,10 +917,8 @@ input[type="checkbox"] {
   white-space: normal;
   overflow-wrap: anywhere;
   color: var(--phase);
-  font-family: var(--font-mono), monospace;
-  font-weight: 800;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
 }
 
 .move[data-done="true"] .move-reps,
@@ -963,10 +942,9 @@ input[type="checkbox"] {
   display: inline;
   margin-right: 0.45rem;
   color: var(--faint);
-  font-family: var(--font-mono), monospace;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -983,7 +961,7 @@ input[type="checkbox"] {
   gap: 0.55rem;
   margin-top: 1.05rem;
   padding-top: 0.85rem;
-  border-top: 1.5px solid var(--line);
+  border-top: 1px solid var(--line);
 }
 
 .load-row {
@@ -995,17 +973,16 @@ input[type="checkbox"] {
 
 .load-label {
   color: var(--muted);
-  font-family: var(--font-mono), monospace;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .load-value,
 .load-person {
   font-size: 1.15rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -1019,7 +996,7 @@ input[type="checkbox"] {
 
 .load-person[data-mine="true"] {
   color: var(--accent);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .board-callout {
@@ -1031,45 +1008,33 @@ input[type="checkbox"] {
 .btn,
 .field,
 .select {
-  border-radius: 0.4rem;
+  border-radius: 0.85rem;
   min-height: 2.7rem;
 }
 
 .btn {
-  border: 1.5px solid var(--line);
-  background: var(--card);
+  border: 1px solid var(--line);
+  background: var(--raised);
   padding: 0 0.95rem;
-  font-family: var(--font-mono), monospace;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  box-shadow: 2px 2px 0 var(--line);
-  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+  font-weight: 600;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
 
 .btn:hover {
-  transform: translate(-1px, -1px);
-  border-color: var(--ink);
-  box-shadow: 3px 3px 0 var(--line);
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
 }
 
 .btn:active {
-  transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 var(--line);
+  transform: translateY(0);
 }
 
 .btn-primary {
-  background: var(--accent-bright);
-  border-color: var(--ink);
+  background: var(--accent);
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 62%, #ffcf70));
+  border-color: transparent;
   color: var(--on-accent);
-  box-shadow: 3px 3px 0 var(--ink);
-}
-
-.btn-primary:hover {
-  background: color-mix(in srgb, var(--accent-bright) 88%, var(--ink));
-  border-color: var(--ink);
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 0 10px 24px -14px var(--accent);
 }
 
 .btn-danger {
@@ -1088,18 +1053,19 @@ input[type="checkbox"] {
 .select,
 .area {
   width: 100%;
-  border: 1.5px solid var(--line);
-  background: var(--card);
-  border-radius: 0.4rem;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  background: color-mix(in srgb, var(--raised) 78%, var(--card));
+  border-radius: 0.85rem;
   padding: 0.65rem 0.8rem;
-  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .field:focus,
 .select:focus,
 .area:focus {
   border-color: var(--accent);
-  box-shadow: 3px 3px 0 var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
   outline: none;
 }
 
@@ -1125,10 +1091,10 @@ input[type="checkbox"] {
   max-height: 15rem;
   overflow-y: auto;
   padding: 0.25rem;
-  border: 1.5px solid var(--line);
-  border-radius: 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
   background: var(--card);
-  box-shadow: var(--hard-shadow-strong);
+  box-shadow: var(--shadow-lift);
 }
 
 .picker-option {
@@ -1139,7 +1105,7 @@ input[type="checkbox"] {
   width: 100%;
   padding: 0.5rem 0.6rem;
   border: 0;
-  border-radius: 0.25rem;
+  border-radius: 0.6rem;
   background: transparent;
   color: var(--ink);
   text-align: left;
@@ -1152,10 +1118,7 @@ input[type="checkbox"] {
 
 .picker-meta {
   color: var(--faint);
-  font-family: var(--font-mono), monospace;
-  font-size: 0.66rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
   margin: 0;
   padding: 0.35rem 0.6rem;
 }
@@ -1168,27 +1131,24 @@ input[type="checkbox"] {
 }
 
 .seg {
-  padding: 0.15rem;
-  border: 1.5px solid var(--line);
-  border-radius: 0.4rem;
-  background: var(--card);
+  padding: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
   width: fit-content;
 }
 
 .chip {
-  border: 1.5px solid var(--line);
-  background: var(--card);
-}
-
-.chip:hover {
-  border-color: var(--ink);
+  border: 1px solid var(--line);
+  background: var(--raised);
 }
 
 .banner {
-  border: 1.5px solid var(--accent);
+  border: 1px solid var(--line);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
   background: var(--accent-soft);
   color: var(--accent);
-  border-radius: 0.45rem;
+  border-radius: 1rem;
   padding: 0.8rem 0.95rem;
   margin-bottom: 0.85rem;
 }
@@ -1205,9 +1165,9 @@ input[type="checkbox"] {
   display: grid;
   place-items: center;
   padding: 1.25rem;
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .loading-card {
@@ -1215,10 +1175,9 @@ input[type="checkbox"] {
 }
 
 .loading-bar {
-  height: 0.4rem;
-  border: 1.5px solid var(--line);
-  border-radius: 1px;
-  background: var(--card);
+  height: 0.35rem;
+  border-radius: 999px;
+  background: var(--line);
   overflow: hidden;
 }
 
@@ -1227,8 +1186,9 @@ input[type="checkbox"] {
   display: block;
   height: 100%;
   width: 42%;
-  background: var(--accent-bright);
-  animation: loading-slide 1.2s steps(12, end) infinite;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--session), var(--accent));
+  animation: loading-slide 1.2s ease-in-out infinite;
 }
 
 @keyframes loading-slide {
@@ -1241,10 +1201,8 @@ input[type="checkbox"] {
 }
 
 .kicker {
-  font-family: var(--font-mono), monospace;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-size: 0.72rem;
+  letter-spacing: 0.15em;
   text-transform: uppercase;
   color: var(--faint);
   margin: 0 0 0.2rem;
@@ -1259,29 +1217,27 @@ input[type="checkbox"] {
 .cal a,
 .cal span {
   aspect-ratio: 1;
-  border-radius: 0.4rem;
+  border-radius: 0.8rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.2rem;
-  background: var(--card);
-  border: 1.5px solid var(--line);
-  font-family: var(--font-mono), monospace;
-  font-size: 0.78rem;
-  font-weight: 700;
-  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+  background: var(--raised);
+  border: 1px solid transparent;
+  font-size: 0.9rem;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
 
 .cal a:hover {
-  transform: translate(-1px, -1px);
-  border-color: var(--ink);
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
 }
 
 .cal a[data-today="true"] {
   border-color: var(--accent);
   background: var(--accent-soft);
-  box-shadow: 2px 2px 0 var(--accent);
+  font-weight: 700;
 }
 
 .cal a[data-out="true"] {
@@ -1298,9 +1254,9 @@ input[type="checkbox"] {
 }
 
 .dot {
-  width: 0.36rem;
-  height: 0.36rem;
-  border-radius: 1px;
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 99px;
   background: var(--accent);
   flex: 0 0 auto;
 }
@@ -1315,9 +1271,9 @@ input[type="checkbox"] {
 
 .member-dot {
   display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 1px;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 99px;
   border: 1px solid transparent;
   vertical-align: middle;
   flex: 0 0 auto;
@@ -1337,17 +1293,14 @@ input[type="checkbox"] {
 .table td {
   text-align: left;
   padding: 0.4rem 0;
-  border-bottom: 1.5px solid var(--line);
+  border-bottom: 1px solid var(--line);
   vertical-align: top;
 }
 
 .table th {
   color: var(--faint);
-  font-family: var(--font-mono), monospace;
-  font-weight: 700;
-  font-size: 0.66rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 500;
+  font-size: 0.75rem;
 }
 
 .gear-row {
@@ -1356,7 +1309,7 @@ input[type="checkbox"] {
   gap: 0.75rem;
   align-items: center;
   padding: 0.7rem 0;
-  border-bottom: 1.5px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
 .gear-row[data-owned="true"] .gear-name {
@@ -1376,10 +1329,9 @@ input[type="checkbox"] {
 .stepper button {
   width: 2rem;
   height: 2rem;
-  border-radius: 0.3rem;
-  border: 1.5px solid var(--line);
-  background: var(--card);
-  box-shadow: 1px 1px 0 var(--line);
+  border-radius: 0.55rem;
+  border: 1px solid var(--line);
+  background: var(--raised);
 }
 
 .score-grid {
@@ -1401,9 +1353,9 @@ input[type="checkbox"] {
   width: 3.5rem;
   height: 2.4rem;
   padding: 0.2rem;
-  border: 1.5px solid var(--line);
-  border-radius: 0.35rem;
-  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--raised);
   cursor: pointer;
 }
 
@@ -1413,11 +1365,11 @@ input[type="checkbox"] {
 
 .color-field input[type="color"]::-webkit-color-swatch {
   border: 0;
-  border-radius: 0.2rem;
+  border-radius: 0.35rem;
 }
 
 .color-field input[type="color"]::-moz-color-swatch {
-  border-radius: 0.2rem;
+  border-radius: 0.35rem;
 }
 
 details summary {
@@ -1548,7 +1500,7 @@ details summary {
   }
 
   .move-list {
-    gap: 0.8rem;
+    gap: 0.85rem;
   }
 
   .load-value {

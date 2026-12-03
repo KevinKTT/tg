@@ -8,7 +8,7 @@ function currentTheme() {
 
 function applyTheme(theme: "light" | "dark") {
   document.documentElement.dataset.theme = theme;
-  const color = theme === "dark" ? "#070c12" : "#eef2ef";
+  const color = theme === "dark" ? "#100d0b" : "#fff8ef";
   for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
     meta.setAttribute("content", color);
   }
