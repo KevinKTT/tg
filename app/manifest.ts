@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "CrossFit for KT and HT.",
     start_url: "/",
     display: "standalone",
-    background_color: "#100d0b",
-    theme_color: "#100d0b",
+    background_color: "#070c12",
+    theme_color: "#070c12",
     icons: [
       { src: "/icon/any", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/icon/maskable", sizes: "512x512", type: "image/png", purpose: "maskable" },

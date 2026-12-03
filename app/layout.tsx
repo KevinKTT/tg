@@ -30,8 +30,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fff8ef" },
-    { media: "(prefers-color-scheme: dark)", color: "#100d0b" },
+    { media: "(prefers-color-scheme: light)", color: "#eef2ef" },
+    { media: "(prefers-color-scheme: dark)", color: "#070c12" },
   ],
   colorScheme: "light dark",
   width: "device-width",
@@ -47,7 +47,7 @@ const THEME_SCRIPT = `
       ? saved
       : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     document.documentElement.dataset.theme = theme;
-    var color = theme === "dark" ? "#100d0b" : "#fff8ef";
+    var color = theme === "dark" ? "#070c12" : "#eef2ef";
     var metas = document.querySelectorAll('meta[name="theme-color"]');
     for (var index = 0; index < metas.length; index += 1) metas[index].setAttribute("content", color);
   } catch (error) {

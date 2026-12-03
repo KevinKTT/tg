@@ -14,10 +14,10 @@ export default function AppleIcon() {
           alignItems: "center",
           justifyContent: "center",
           backgroundImage:
-            "radial-gradient(circle at 50% 42%, rgba(255, 132, 66, 0.24), rgba(16, 13, 11, 0) 62%), radial-gradient(circle at 72% 78%, rgba(70, 221, 207, 0.16), rgba(16, 13, 11, 0) 45%)",
-          backgroundColor: "#100d0b",
+            "radial-gradient(circle at 50% 42%, rgba(255, 113, 59, 0.28), rgba(7, 12, 18, 0) 62%), radial-gradient(circle at 72% 78%, rgba(53, 224, 232, 0.2), rgba(7, 12, 18, 0) 45%)",
+          backgroundColor: "#070c12",
           borderRadius: 40,
-          color: "#ff8442",
+          color: "#ff713b",
           fontSize: 74,
           fontWeight: 650,
           letterSpacing: "-4px",
