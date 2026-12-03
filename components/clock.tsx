@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { saveScore } from "@/lib/actions";
 import {
   clockFace,
+  clockFocus,
   minutesRemaining,
   OPEN_CLOCK,
   PRESTART_SEC,
@@ -32,6 +33,7 @@ type ClockContextValue = {
   workoutAccumulatedSec: number;
   workoutRunningSince: number | null;
   workoutStarted: boolean;
+  workoutActive: boolean;
   countdownUntil: number | null;
   now: number;
   armedUntil: number;
@@ -39,7 +41,7 @@ type ClockContextValue = {
   keepAwake: boolean;
   wakeSupported: boolean;
   toggleKeepAwake: () => void;
-  register: (next: ClockWorkout | null) => void;
+  register: (next: ClockWorkout | null, date?: string) => void;
   tapWorkout: (id?: number) => void;
   pauseWorkout: () => void;
   resumeWorkout: () => void;
@@ -142,9 +144,10 @@ export function ClockProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const register = useCallback((next: ClockWorkout | null) => {
-    if (next) {
-      setSession((current) => (current?.date === next.date ? current : loadSession(next.date)));
+  const register = useCallback((next: ClockWorkout | null, date?: string) => {
+    const dayDate = next?.date ?? date;
+    if (dayDate) {
+      setSession((current) => (current?.date === dayDate ? current : loadSession(dayDate)));
     }
     if (workoutActiveRef.current) return;
     setWorkout(next);
@@ -307,6 +310,7 @@ export function ClockProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const sessionRunningSince = session?.runningSince ?? null;
+  const workoutActive = countdownUntil != null || workoutStarted;
   const ticking = countdownUntil != null || workoutRunningSince != null || sessionRunningSince != null;
 
   useEffect(() => {
@@ -379,6 +383,7 @@ export function ClockProvider({ children }: { children: React.ReactNode }) {
       workoutAccumulatedSec,
       workoutRunningSince,
       workoutStarted,
+      workoutActive,
       countdownUntil,
       now,
       armedUntil,
@@ -400,6 +405,7 @@ export function ClockProvider({ children }: { children: React.ReactNode }) {
       workoutAccumulatedSec,
       workoutRunningSince,
       workoutStarted,
+      workoutActive,
       countdownUntil,
       now,
       armedUntil,
@@ -449,7 +455,9 @@ export function KeepAwakeToggle() {
   );
 }
 
-export function SessionClock() {
+type ClockVariant = "primary" | "secondary";
+
+export function SessionClock({ variant = "primary" }: { variant?: ClockVariant }) {
   const pathname = usePathname();
   const { session, now, toggleSession, resetSession } = useClock();
   const onWorkout = pathname === "/" || pathname.startsWith("/workout/");
@@ -458,29 +466,68 @@ export function SessionClock() {
 
   if (!session || (!onWorkout && !session.started)) return null;
 
-  const label = running ? "Session clock running. Tap to pause" : session.started ? "Session clock paused. Tap to resume" : "Start session clock";
+  const label = running
+    ? "Session clock running. Tap to pause"
+    : session.started
+      ? "Session clock paused. Tap to resume"
+      : "Start session clock";
+
+  if (variant === "secondary") {
+    return (
+      <div className="clock-slot" data-variant="secondary">
+        <button type="button" className="clock-mini" data-tone="session" aria-label={label} onClick={toggleSession}>
+          <span className="clock-mini-label">
+            <i className="clock-dot" aria-hidden />
+            Session
+          </span>
+          <span className="clock-mini-hint">
+            {running ? "total class · tap to pause" : session.started ? "paused · tap to resume" : "tap to start"}
+          </span>
+          <span className="clock-mini-time">{formatTime(elapsed)}</span>
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <div className="clock-row session-clock-row">
-      <button type="button" className="clock session-clock" data-paused={session.started && !running ? "true" : "false"} aria-label={label} onClick={toggleSession}>
-        <span className="clock-time session-time">{formatTime(elapsed)}</span>
-        <span className="clock-meta">
-          <span className="clock-caption">{running ? "Session" : session.started ? "Paused" : "Session"}</span>
-          <span className="clock-hint">{running ? "Tap to pause" : session.started ? "Tap to resume" : "Tap to start"}</span>
-        </span>
-      </button>
-      {session.started ? (
+    <div className="clock-slot" data-variant="primary">
+      <div className="clock-row session-clock-row">
         <button
           type="button"
-          className="clock-switch"
-          aria-label="Reset session clock"
-          onClick={() => {
-            if (!running || window.confirm("Reset the session clock?")) resetSession();
-          }}
+          className="clock session-clock"
+          data-tone="session"
+          data-paused={session.started && !running ? "true" : "false"}
+          data-running={running ? "true" : "false"}
+          aria-label={label}
+          onClick={toggleSession}
         >
-          Reset
+          <span className="clock-readout">
+            <span className="clock-label">
+              <i className="clock-dot" aria-hidden />
+              Session
+            </span>
+            <span className="clock-time session-time">{formatTime(elapsed)}</span>
+          </span>
+          <span className="clock-meta">
+            <span className="clock-caption">{running ? "Running" : session.started ? "Paused" : "Ready"}</span>
+            <span className="clock-hint">
+              {running ? "Total class · tap to pause" : session.started ? "Tap to resume" : "Tap to start the class clock"}
+            </span>
+          </span>
         </button>
-      ) : null}
+        {session.started ? (
+          <button
+            type="button"
+            className="clock-switch"
+            aria-label="Reset session clock"
+            onClick={() => {
+              if (!running || window.confirm("Reset the session clock?")) resetSession();
+            }}
+          >
+            Reset
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -489,27 +536,27 @@ function roundsKey(date: string, partId: number) {
   return `tg-rounds:${date}:${partId}`;
 }
 
-export function WorkoutClock({ partId }: { partId: number }) {
+export function WorkoutClock({ variant = "primary" }: { variant?: ClockVariant }) {
   const pathname = usePathname();
-  const { workout, workoutAccumulatedSec, workoutRunningSince, workoutStarted, countdownUntil, now, armedUntil, tapWorkout, pauseWorkout, stopWorkout, cancelWorkout } =
+  const { workout, selectedId, workoutAccumulatedSec, workoutRunningSince, workoutStarted, countdownUntil, now, armedUntil, tapWorkout, pauseWorkout, stopWorkout, cancelWorkout } =
     useWorkoutClockControls();
   const onWorkout = pathname === "/" || pathname.startsWith("/workout/");
   const running = workoutRunningSince != null;
   const counting = countdownUntil != null && !workoutStarted;
   const paused = workoutStarted && !running && !counting;
-  const option = workout?.parts.find((part) => part.id === partId) ?? null;
+  const option = workout?.parts.find((part) => part.id === selectedId) ?? workout?.parts[0] ?? null;
+  const partId = option?.id ?? 0;
   const plan: ClockPlan = option?.plan ?? OPEN_CLOCK;
   const elapsed = sessionElapsedSec(workoutAccumulatedSec, workoutRunningSince, now);
   const face = clockFace(plan, elapsed);
   const armed = running && armedUntil > now;
   const second = counting && countdownUntil ? prestartSecond(Math.max(0, (countdownUntil - now) / 1000)) : 0;
-  const sticky = counting || workoutStarted;
   const mark = useRef(face.mark);
   const warnedMinute = useRef<number | null>(null);
   const [rounds, setRounds] = useState(0);
 
   useEffect(() => {
-    if (!workout) return;
+    if (!workout || !partId) return;
     try {
       const raw = localStorage.getItem(roundsKey(workout.date, partId));
       const parsed = raw ? Number(JSON.parse(raw)) : 0;
@@ -522,16 +569,16 @@ export function WorkoutClock({ partId }: { partId: number }) {
   }, [workout, partId]);
 
   useEffect(() => {
-    if (!running && !paused) {
+    if (!onWorkout || (!running && !paused)) {
       mark.current = face.mark;
       return;
     }
     if (face.mark > mark.current) beep();
     mark.current = face.mark;
-  }, [face.mark, running, paused]);
+  }, [face.mark, running, paused, onWorkout]);
 
   useEffect(() => {
-    if (!running) {
+    if (!onWorkout || !running) {
       warnedMinute.current = null;
       return;
     }
@@ -546,7 +593,7 @@ export function WorkoutClock({ partId }: { partId: number }) {
       if (left >= 1 && left <= 5) minuteBeeps(left);
       warnedMinute.current = left;
     }
-  }, [running, plan, elapsed]);
+  }, [running, plan, elapsed, onWorkout]);
 
   useEffect(() => {
     if (!onWorkout && countdownUntil != null) cancelWorkout();
@@ -577,58 +624,101 @@ export function WorkoutClock({ partId }: { partId: number }) {
           ? "Workout clock running. Tap to arm stop"
           : "Start workout clock";
 
-  return (
-    <div className="workout-clock-wrap" data-sticky={sticky ? "true" : "false"}>
-      <div className="clock-row">
-        <button
-          type="button"
-          className="clock workout-clock"
-          data-armed={armed ? "true" : "false"}
-          data-counting={counting ? "true" : "false"}
-          data-paused={paused ? "true" : "false"}
-          aria-label={label}
-          onClick={() => tapWorkout(partId)}
-        >
-          <span className="clock-time" aria-live={counting ? "polite" : "off"}>
-            {counting ? String(Math.max(1, second)) : face.display}
+  if (variant === "secondary") {
+    return (
+      <div className="clock-slot" data-variant="secondary">
+        <button type="button" className="clock-mini" data-tone="workout" aria-label={label} onClick={() => tapWorkout(option.id)}>
+          <span className="clock-mini-label">
+            <i className="clock-dot" aria-hidden />
+            Workout
           </span>
-          <span className="clock-meta">
-            <span className="clock-caption">{armed ? "Tap again" : counting ? "Get ready" : paused ? "Paused" : face.caption}</span>
-            <span className="clock-hint">{counting ? "Tap to cancel" : paused ? "Tap to resume" : running ? option.name : "Tap to start workout"}</span>
+          <span className="clock-mini-hint">
+            {option.name} · tap to start
           </span>
+          <span className="clock-mini-time">{face.display}</span>
         </button>
-        {running ? (
-          <button type="button" className="clock-switch" onClick={pauseWorkout}>
-            Pause
-          </button>
-        ) : paused ? (
+      </div>
+    );
+  }
+
+  return (
+    <div className="clock-slot" data-variant="primary">
+      <div className="workout-clock-wrap">
+        <div className="clock-row">
           <button
             type="button"
-            className="clock-switch"
-            onClick={() => {
-              if (window.confirm("Stop the workout clock? A for-time score will be saved.")) stopWorkout();
-            }}
+            className="clock workout-clock"
+            data-tone="workout"
+            data-armed={armed ? "true" : "false"}
+            data-counting={counting ? "true" : "false"}
+            data-paused={paused ? "true" : "false"}
+            aria-label={label}
+            onClick={() => tapWorkout(partId)}
           >
-            Stop
+            <span className="clock-readout">
+              <span className="clock-label">
+                <i className="clock-dot" aria-hidden />
+                Workout
+              </span>
+              <span className="clock-time" aria-live={counting ? "polite" : "off"}>
+                {counting ? String(Math.max(1, second)) : face.display}
+              </span>
+            </span>
+            <span className="clock-meta">
+              <span className="clock-caption">{armed ? "Tap again" : counting ? "Get ready" : paused ? "Paused" : face.caption}</span>
+              <span className="clock-hint">{counting ? "Tap to cancel" : paused ? "Tap to resume" : running ? option.name : "Tap to start workout"}</span>
+            </span>
           </button>
+          {running ? (
+            <button type="button" className="clock-switch" onClick={pauseWorkout}>
+              Pause
+            </button>
+          ) : paused ? (
+            <button
+              type="button"
+              className="clock-switch"
+              onClick={() => {
+                if (window.confirm("Stop the workout clock? A for-time score will be saved.")) stopWorkout();
+              }}
+            >
+              Stop
+            </button>
+          ) : null}
+        </div>
+        {showRounds ? (
+          <div className="round-counter">
+            <span className="round-label">
+              Rounds done <strong>{rounds}</strong>
+              {total ? <span className="faint"> / {total}</span> : null}
+            </span>
+            <span className="round-actions">
+              <button type="button" className="btn" aria-label="Undo one round" disabled={rounds === 0} onClick={() => changeRounds(rounds - 1)}>
+                − Round
+              </button>
+              <button type="button" className="btn btn-primary" onClick={() => changeRounds(rounds + 1)}>
+                + Round
+              </button>
+            </span>
+          </div>
         ) : null}
       </div>
-      {showRounds ? (
-        <div className="round-counter">
-          <span className="round-label">
-            Rounds done <strong>{rounds}</strong>
-            {total ? <span className="faint"> / {total}</span> : null}
-          </span>
-          <span className="round-actions">
-            <button type="button" className="btn" aria-label="Undo one round" disabled={rounds === 0} onClick={() => changeRounds(rounds - 1)}>
-              − Round
-            </button>
-            <button type="button" className="btn btn-primary" onClick={() => changeRounds(rounds + 1)}>
-              + Round
-            </button>
-          </span>
-        </div>
-      ) : null}
+    </div>
+  );
+}
+
+export function ClockDock() {
+  const pathname = usePathname();
+  const { session, workout, workoutActive } = useClock();
+  const onWorkout = pathname === "/" || pathname.startsWith("/workout/");
+
+  if (!session || (!onWorkout && !session.started)) return null;
+
+  const focus = clockFocus({ onWorkout, hasWorkout: Boolean(workout), workoutActive });
+
+  return (
+    <div className="clock-dock" data-focus={focus}>
+      <SessionClock variant={focus === "session" ? "primary" : "secondary"} />
+      {workout ? <WorkoutClock variant={focus === "workout" ? "primary" : "secondary"} /> : null}
     </div>
   );
 }

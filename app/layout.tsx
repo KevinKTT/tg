@@ -29,11 +29,32 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#110f0c",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fff8ef" },
+    { media: "(prefers-color-scheme: dark)", color: "#100d0b" },
+  ],
+  colorScheme: "light dark",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
 };
+
+const THEME_SCRIPT = `
+(function () {
+  try {
+    var saved = localStorage.getItem("tg-theme");
+    var theme = saved === "light" || saved === "dark"
+      ? saved
+      : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = theme;
+    var color = theme === "dark" ? "#100d0b" : "#fff8ef";
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    for (var index = 0; index < metas.length; index += 1) metas[index].setAttribute("content", color);
+  } catch (error) {
+    document.documentElement.dataset.theme = "light";
+  }
+})();
+`;
 
 export const dynamic = "force-dynamic";
 
@@ -48,8 +69,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     members = [];
   }
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
       <body>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <Shell owned={owned} members={members}>
           {children}
         </Shell>

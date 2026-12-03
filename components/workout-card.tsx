@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { removeDay, removeScore, saveScore } from "@/lib/actions";
 import { DAY_TRACK, focusLabel, type Sex } from "@/lib/athletes";
 import { parseBoard, parseSummary, type BoardLine, type ScaleLine } from "@/lib/board";
@@ -14,7 +14,7 @@ import { formatLoad, formatTime, higherIsBetter } from "@/lib/scoring";
 import { closestLoad, formatPercentLoad, percentOf, type Plate } from "@/lib/scaling";
 import type { DayView, EquipmentRow, MovementRow, PartView, PrRow, ScoreView } from "@/lib/db";
 import { useAthlete } from "./athlete";
-import { useClock, WorkoutClock } from "./clock";
+import { useClock } from "./clock";
 import { TuneDay } from "./tune-day";
 import { DayBuilder } from "./day-builder";
 
@@ -83,9 +83,15 @@ export function WorkoutCard({
   }, [athlete, day, track]);
 
   useEffect(() => {
-    register(spec);
+    if (day.status === "rest") {
+      register(null);
+      return;
+    }
+    // Load the session clock even on days with no scored piece so warm-up,
+    // prep, and cool-down still have a total clock.
+    register(spec, day.date);
     return () => register(null);
-  }, [register, spec]);
+  }, [register, spec, day.date, day.status]);
 
   if (!person || !athlete) return null;
 
@@ -111,7 +117,6 @@ export function WorkoutCard({
   const scaleMap = new Map<string, ScaleLine[]>((plan?.byMovement ?? []).map((movement: MovementScales) => [movement.slug, movement.scales]));
   const heroes = track.parts.filter((part) => HERO.has(part.kind));
   const lastHero = heroes[heroes.length - 1];
-  const clockPartId = track.parts.find((part) => part.kind === "metcon")?.id ?? spec?.defaultId;
   const stimulus = stimulusForDisplay(day.stimulus);
 
   return (
@@ -123,18 +128,16 @@ export function WorkoutCard({
         {summary.equipment.length ? <p className="board-gear">{summary.equipment.join(" · ")}</p> : null}
 
         {track.parts.map((part) => (
-          <Fragment key={part.id}>
-            {part.id === clockPartId && spec ? <WorkoutClock partId={part.id} /> : null}
-            <Piece
-              part={part}
-              date={day.date}
-              dayFormat={day.format}
-              showName={heroes.length > 1}
-              loads={part.id === lastHero?.id ? loadLines : undefined}
-              initials={person.initials}
-              fallbackScales={scaleMap}
-            />
-          </Fragment>
+          <Piece
+            key={part.id}
+            part={part}
+            date={day.date}
+            dayFormat={day.format}
+            showName={heroes.length > 1}
+            loads={part.id === lastHero?.id ? loadLines : undefined}
+            initials={person.initials}
+            fallbackScales={scaleMap}
+          />
         ))}
         {!lastHero ? <Loads loads={loadLines} initials={person.initials} /> : null}
         {hits.length ? (
@@ -256,7 +259,7 @@ function Piece({
   }
 
   return (
-    <div className={hero ? "board-piece board-hero" : "board-piece"}>
+    <div className={hero ? "board-piece board-hero" : "board-piece"} data-kind={part.kind}>
       <p className="kicker">{label}</p>
       {showName && displayName && displayName !== label ? <h3 className="board-piece-name">{displayName}</h3> : null}
       {part.format ? (

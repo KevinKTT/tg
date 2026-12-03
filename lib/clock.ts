@@ -59,6 +59,22 @@ export type ClockWorkout = {
   parts: ClockOption[];
 };
 
+export type ClockFocus = "session" | "workout";
+
+// The workout clock owns the dock only while a scored piece is counting,
+// running, or paused. Warm-up, prep, cool-down, and rest use the session clock.
+export function clockFocus({
+  onWorkout,
+  hasWorkout,
+  workoutActive,
+}: {
+  onWorkout: boolean;
+  hasWorkout: boolean;
+  workoutActive: boolean;
+}): ClockFocus {
+  return onWorkout && hasWorkout && workoutActive ? "workout" : "session";
+}
+
 export type ClockFace = {
   display: string;
   caption: string;

@@ -30,10 +30,10 @@ export default async function Icon({ id }: { id: Promise<string | number> }) {
           alignItems: "center",
           justifyContent: "center",
           backgroundImage:
-            "radial-gradient(circle at 50% 42%, rgba(227, 161, 75, 0.20), rgba(17, 15, 12, 0) 62%)",
-          backgroundColor: "#110f0c",
+            "radial-gradient(circle at 50% 42%, rgba(255, 132, 66, 0.24), rgba(16, 13, 11, 0) 62%), radial-gradient(circle at 72% 78%, rgba(70, 221, 207, 0.16), rgba(16, 13, 11, 0) 45%)",
+          backgroundColor: "#100d0b",
           borderRadius: maskable ? 0 : 116,
-          color: "#e3a14b",
+          color: "#ff8442",
           fontSize: maskable ? 190 : 210,
           fontWeight: 650,
           letterSpacing: "-10px",
