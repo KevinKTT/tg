@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AthleteRow } from "@/lib/db";
 import { AthleteProvider, AthleteSwitch } from "./athlete";
 import { AthleteGate } from "./athlete-gate";
@@ -43,12 +43,24 @@ export function Shell({ children, owned, members }: { children: React.ReactNode;
 function Frame({ children, owned }: { children: React.ReactNode; owned: number }) {
   const pathname = usePathname();
   const [menuPath, setMenuPath] = useState<string | null>(null);
+  const [topbarHeight, setTopbarHeight] = useState(0);
+  const topbarRef = useRef<HTMLElement>(null);
   const settingsOpen = menuPath === pathname;
   const settingsOn = SETTINGS.some((link) => pathname.startsWith(link.href));
 
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    const bar = topbarRef.current;
+    if (!bar) return;
+    const update = () => setTopbarHeight(bar.offsetHeight);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(bar);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -64,7 +76,7 @@ function Frame({ children, owned }: { children: React.ReactNode; owned: number }
     <>
       <div className="shell">
         <div className="top-shell">
-          <header className="topbar">
+          <header className="topbar" ref={topbarRef}>
             <Link href="/" className="logo" aria-label="the garage">
               tg
             </Link>
@@ -81,7 +93,7 @@ function Frame({ children, owned }: { children: React.ReactNode; owned: number }
             <ThemeToggle />
             <KeepAwakeToggle />
           </header>
-          <ClockDock />
+          <ClockDock topOffset={topbarHeight} />
         </div>
         {owned === 0 && pathname !== "/equipment" ? (
           <Link href="/equipment" className="banner">

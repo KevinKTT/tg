@@ -168,11 +168,12 @@ test("prestart counts from 10 and beeps on 5, 4, 3, 2, 1, and go", () => {
   assert.deepEqual(prestartCues(6, 0), ["tick", "tick", "tick", "tick", "tick", "go"]);
 });
 
-test("the workout clock takes the dock only while a workout is active", () => {
-  assert.equal(clockFocus({ onWorkout: true, hasWorkout: true, workoutActive: true }), "workout");
-  assert.equal(clockFocus({ onWorkout: true, hasWorkout: true, workoutActive: false }), "session");
-  assert.equal(clockFocus({ onWorkout: true, hasWorkout: false, workoutActive: true }), "session");
-  assert.equal(clockFocus({ onWorkout: false, hasWorkout: true, workoutActive: true }), "session");
+test("the workout clock takes the dock when active or scrolled into view", () => {
+  assert.equal(clockFocus({ onWorkout: true, hasWorkout: true, workoutActive: true, workoutInView: false }), "workout");
+  assert.equal(clockFocus({ onWorkout: true, hasWorkout: true, workoutActive: false, workoutInView: true }), "workout");
+  assert.equal(clockFocus({ onWorkout: true, hasWorkout: true, workoutActive: false, workoutInView: false }), "session");
+  assert.equal(clockFocus({ onWorkout: true, hasWorkout: false, workoutActive: true, workoutInView: true }), "session");
+  assert.equal(clockFocus({ onWorkout: false, hasWorkout: true, workoutActive: true, workoutInView: true }), "session");
 });
 
 test("session clock accumulates only while running", () => {

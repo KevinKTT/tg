@@ -43,6 +43,7 @@ type ClockContextValue = {
   toggleKeepAwake: () => void;
   register: (next: ClockWorkout | null, date?: string) => void;
   tapWorkout: (id?: number) => void;
+  cancelCountdown: () => void;
   pauseWorkout: () => void;
   resumeWorkout: () => void;
   stopWorkout: () => void;
@@ -393,6 +394,7 @@ export function ClockProvider({ children }: { children: React.ReactNode }) {
       toggleKeepAwake,
       register,
       tapWorkout,
+      cancelCountdown,
       pauseWorkout,
       resumeWorkout,
       stopWorkout,
@@ -415,6 +417,7 @@ export function ClockProvider({ children }: { children: React.ReactNode }) {
       toggleKeepAwake,
       register,
       tapWorkout,
+      cancelCountdown,
       pauseWorkout,
       resumeWorkout,
       stopWorkout,
@@ -447,17 +450,16 @@ export function KeepAwakeToggle() {
       onClick={toggleKeepAwake}
     >
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6" />
+        <path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+        <circle cx="12" cy="12" r="2.6" />
       </svg>
+      <i className="awake-led" aria-hidden />
       <span className="awake-label">Awake</span>
     </button>
   );
 }
 
-type ClockVariant = "primary" | "secondary";
-
-export function SessionClock({ variant = "primary" }: { variant?: ClockVariant }) {
+export function SessionClock() {
   const pathname = usePathname();
   const { session, now, toggleSession, resetSession } = useClock();
   const onWorkout = pathname === "/" || pathname.startsWith("/workout/");
@@ -472,62 +474,43 @@ export function SessionClock({ variant = "primary" }: { variant?: ClockVariant }
       ? "Session clock paused. Tap to resume"
       : "Start session clock";
 
-  if (variant === "secondary") {
-    return (
-      <div className="clock-slot" data-variant="secondary">
-        <button type="button" className="clock-mini" data-tone="session" aria-label={label} onClick={toggleSession}>
-          <span className="clock-mini-label">
+  return (
+    <div className="clock-row session-clock-row">
+      <button
+        type="button"
+        className="clock session-clock"
+        data-tone="session"
+        data-paused={session.started && !running ? "true" : "false"}
+        data-running={running ? "true" : "false"}
+        aria-label={label}
+        onClick={toggleSession}
+      >
+        <span className="clock-readout">
+          <span className="clock-label">
             <i className="clock-dot" aria-hidden />
             Session
           </span>
-          <span className="clock-mini-hint">
-            {running ? "total class · tap to pause" : session.started ? "paused · tap to resume" : "tap to start"}
+          <span className="clock-time session-time">{formatTime(elapsed)}</span>
+        </span>
+        <span className="clock-meta">
+          <span className="clock-caption">{running ? "Running" : session.started ? "Paused" : "Ready"}</span>
+          <span className="clock-hint">
+            {running ? "Total class · tap to pause" : session.started ? "Tap to resume" : "Tap to start the class clock"}
           </span>
-          <span className="clock-mini-time">{formatTime(elapsed)}</span>
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="clock-slot" data-variant="primary">
-      <div className="clock-row session-clock-row">
+        </span>
+      </button>
+      {session.started ? (
         <button
           type="button"
-          className="clock session-clock"
-          data-tone="session"
-          data-paused={session.started && !running ? "true" : "false"}
-          data-running={running ? "true" : "false"}
-          aria-label={label}
-          onClick={toggleSession}
+          className="clock-switch"
+          aria-label="Reset session clock"
+          onClick={() => {
+            if (!running || window.confirm("Reset the session clock?")) resetSession();
+          }}
         >
-          <span className="clock-readout">
-            <span className="clock-label">
-              <i className="clock-dot" aria-hidden />
-              Session
-            </span>
-            <span className="clock-time session-time">{formatTime(elapsed)}</span>
-          </span>
-          <span className="clock-meta">
-            <span className="clock-caption">{running ? "Running" : session.started ? "Paused" : "Ready"}</span>
-            <span className="clock-hint">
-              {running ? "Total class · tap to pause" : session.started ? "Tap to resume" : "Tap to start the class clock"}
-            </span>
-          </span>
+          Reset
         </button>
-        {session.started ? (
-          <button
-            type="button"
-            className="clock-switch"
-            aria-label="Reset session clock"
-            onClick={() => {
-              if (!running || window.confirm("Reset the session clock?")) resetSession();
-            }}
-          >
-            Reset
-          </button>
-        ) : null}
-      </div>
+      ) : null}
     </div>
   );
 }
@@ -536,7 +519,7 @@ function roundsKey(date: string, partId: number) {
   return `tg-rounds:${date}:${partId}`;
 }
 
-export function WorkoutClock({ variant = "primary" }: { variant?: ClockVariant }) {
+export function WorkoutClock() {
   const pathname = usePathname();
   const { workout, selectedId, workoutAccumulatedSec, workoutRunningSince, workoutStarted, countdownUntil, now, armedUntil, tapWorkout, pauseWorkout, stopWorkout, cancelWorkout } =
     useWorkoutClockControls();
@@ -624,26 +607,8 @@ export function WorkoutClock({ variant = "primary" }: { variant?: ClockVariant }
           ? "Workout clock running. Tap to arm stop"
           : "Start workout clock";
 
-  if (variant === "secondary") {
-    return (
-      <div className="clock-slot" data-variant="secondary">
-        <button type="button" className="clock-mini" data-tone="workout" aria-label={label} onClick={() => tapWorkout(option.id)}>
-          <span className="clock-mini-label">
-            <i className="clock-dot" aria-hidden />
-            Workout
-          </span>
-          <span className="clock-mini-hint">
-            {option.name} · tap to start
-          </span>
-          <span className="clock-mini-time">{face.display}</span>
-        </button>
-      </div>
-    );
-  }
-
   return (
-    <div className="clock-slot" data-variant="primary">
-      <div className="workout-clock-wrap">
+    <div className="workout-clock-wrap">
         <div className="clock-row">
           <button
             type="button"
@@ -701,26 +666,78 @@ export function WorkoutClock({ variant = "primary" }: { variant?: ClockVariant }
             </span>
           </div>
         ) : null}
-      </div>
     </div>
   );
 }
 
-export function ClockDock() {
+export function ClockDock({ topOffset = 0 }: { topOffset?: number }) {
   const pathname = usePathname();
-  const { session, workout, workoutActive } = useClock();
+  const { session, workout, workoutActive, countdownUntil, cancelCountdown } = useClock();
   const onWorkout = pathname === "/" || pathname.startsWith("/workout/");
+  const workoutInView = useWorkoutRegion({
+    enabled: onWorkout && Boolean(workout),
+    topOffset,
+    resetKey: `${pathname}:${workout?.date ?? ""}`,
+  });
+
+  useEffect(() => {
+    if (!onWorkout && countdownUntil != null) cancelCountdown();
+  }, [onWorkout, countdownUntil, cancelCountdown]);
 
   if (!session || (!onWorkout && !session.started)) return null;
 
-  const focus = clockFocus({ onWorkout, hasWorkout: Boolean(workout), workoutActive });
+  const focus = clockFocus({ onWorkout, hasWorkout: Boolean(workout), workoutActive, workoutInView });
 
   return (
     <div className="clock-dock" data-focus={focus}>
-      <SessionClock variant={focus === "session" ? "primary" : "secondary"} />
-      {workout ? <WorkoutClock variant={focus === "workout" ? "primary" : "secondary"} /> : null}
+      {focus === "workout" && workout ? <WorkoutClock /> : <SessionClock />}
     </div>
   );
+}
+
+function useWorkoutRegion({
+  enabled,
+  topOffset,
+  resetKey,
+}: {
+  enabled: boolean;
+  topOffset: number;
+  resetKey: string;
+}) {
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    let frame = 0;
+
+    function update() {
+      frame = 0;
+      const workout = document.querySelector<HTMLElement>('[data-clock-anchor="workout"]');
+      const cooldown = document.querySelector<HTMLElement>('[data-clock-anchor="cooldown"]');
+      const threshold = topOffset + 8;
+      const workoutPassed = workout ? workout.getBoundingClientRect().top <= threshold : false;
+      const cooldownPassed = cooldown ? cooldown.getBoundingClientRect().top <= threshold : false;
+      const next = workoutPassed && !cooldownPassed;
+      setInView((current) => (current === next ? current : next));
+    }
+
+    function schedule() {
+      if (frame) return;
+      frame = window.requestAnimationFrame(update);
+    }
+
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [enabled, topOffset, resetKey]);
+
+  return inView;
 }
 
 function useWorkoutClockControls() {

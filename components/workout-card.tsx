@@ -117,6 +117,8 @@ export function WorkoutCard({
   const scaleMap = new Map<string, ScaleLine[]>((plan?.byMovement ?? []).map((movement: MovementScales) => [movement.slug, movement.scales]));
   const heroes = track.parts.filter((part) => HERO.has(part.kind));
   const lastHero = heroes[heroes.length - 1];
+  const clockPartId = spec?.defaultId ?? track.parts.find((part) => part.kind === "metcon")?.id;
+  const cooldownPartId = track.parts.find((part) => part.kind === "cooldown")?.id;
   const stimulus = stimulusForDisplay(day.stimulus);
 
   return (
@@ -137,8 +139,10 @@ export function WorkoutCard({
             loads={part.id === lastHero?.id ? loadLines : undefined}
             initials={person.initials}
             fallbackScales={scaleMap}
+            anchor={part.id === clockPartId ? "workout" : part.id === cooldownPartId ? "cooldown" : undefined}
           />
         ))}
+        {cooldownPartId == null ? <div data-clock-anchor="cooldown" aria-hidden /> : null}
         {!lastHero ? <Loads loads={loadLines} initials={person.initials} /> : null}
         {hits.length ? (
           <LoadCallout hits={hits} athlete={person.slug} sex={person.sex} unit={unit} prs={prs} movements={movements} equipment={equipment} />
@@ -217,6 +221,7 @@ function Piece({
   loads,
   initials,
   fallbackScales,
+  anchor,
 }: {
   part: PartView;
   date: string;
@@ -225,6 +230,7 @@ function Piece({
   loads?: { label: string; value: string }[];
   initials?: string;
   fallbackScales: Map<string, ScaleLine[]>;
+  anchor?: string;
 }) {
   const hero = HERO.has(part.kind);
   const lines = parseBoard(part.body).map((line) => {
@@ -259,7 +265,7 @@ function Piece({
   }
 
   return (
-    <div className={hero ? "board-piece board-hero" : "board-piece"} data-kind={part.kind}>
+    <div className={hero ? "board-piece board-hero" : "board-piece"} data-kind={part.kind} data-clock-anchor={anchor}>
       <p className="kicker">{label}</p>
       {showName && displayName && displayName !== label ? <h3 className="board-piece-name">{displayName}</h3> : null}
       {part.format ? (
