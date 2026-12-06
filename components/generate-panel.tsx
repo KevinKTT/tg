@@ -5,8 +5,17 @@ import { useState } from "react";
 import { restDay } from "@/lib/actions";
 import { parseISO, weekdayShort, weekDates } from "@/lib/dates";
 import { Generating, readGenerate } from "./generating";
+import { MoveDay } from "./move-day";
 
-export function GeneratePanel({ date, hasWorkout }: { date: string; hasWorkout: boolean }) {
+export function GeneratePanel({
+  date,
+  hasWorkout,
+  scoreCount = 0,
+}: {
+  date: string;
+  hasWorkout: boolean;
+  scoreCount?: number;
+}) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -123,6 +132,7 @@ export function GeneratePanel({ date, hasWorkout }: { date: string; hasWorkout: 
           </button>
         </form>
       </div>
+      {hasWorkout ? <MoveDay date={date} scoreCount={scoreCount} /> : null}
     </section>
   );
 }

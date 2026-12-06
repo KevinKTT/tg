@@ -1049,6 +1049,11 @@ input[type="checkbox"] {
   transform: none;
 }
 
+.btn[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: var(--accent-soft);
+}
+
 .field,
 .select,
 .area {

@@ -754,6 +754,124 @@ export function deleteDay(date: string) {
   getDb().prepare("DELETE FROM workout_days WHERE date = ?").run(date);
 }
 
+type DayTransferRow = {
+  id: number;
+  title: string;
+  stimulus: string;
+  source: string;
+  source_text: string;
+  focus: string;
+  format: string;
+  program: string;
+  status: string;
+  equipment_snapshot: string;
+};
+
+/**
+ * Clone a day and its tracks/parts onto another date. Scores are never copied,
+ * so the new day starts with a clean scoreboard. The caller owns the
+ * transaction.
+ */
+function cloneDayRows(db: Database.Database, from: string, to: string) {
+  if (from === to) throw new Error("Pick a different day.");
+  const source = db.prepare("SELECT * FROM workout_days WHERE date = ?").get(from) as DayTransferRow | undefined;
+  if (!source) throw new Error("There is no workout on that day.");
+
+  db.prepare("DELETE FROM workout_days WHERE date = ?").run(to);
+  const inserted = db
+    .prepare(
+      `INSERT INTO workout_days
+        (date, title, stimulus, source, source_text, focus, format, program, status, equipment_snapshot)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      to,
+      source.title,
+      source.stimulus,
+      source.source,
+      source.source_text,
+      source.focus,
+      source.format,
+      source.program,
+      source.status,
+      source.equipment_snapshot,
+    );
+  const dayId = Number(inserted.lastInsertRowid);
+
+  const insertTrack = db.prepare("INSERT INTO workout_tracks (day_id, track, summary) VALUES (?, ?, ?)");
+  const insertPart = db.prepare(
+    `INSERT INTO workout_parts
+      (track_id, sort_order, kind, name, format, body, time_cap_sec, estimated_duration_min,
+       score_type, score_direction, reps_per_round, scheme_json, movements_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const tracks = db
+    .prepare("SELECT id, track, summary FROM workout_tracks WHERE day_id = ? ORDER BY id")
+    .all(source.id) as { id: number; track: TrackId; summary: string }[];
+
+  for (const track of tracks) {
+    const trackId = Number(insertTrack.run(dayId, track.track, track.summary).lastInsertRowid);
+    const parts = db
+      .prepare(
+        `SELECT sort_order, kind, name, format, body, time_cap_sec, estimated_duration_min,
+                score_type, score_direction, reps_per_round, scheme_json, movements_json
+         FROM workout_parts
+         WHERE track_id = ?
+         ORDER BY sort_order, id`,
+      )
+      .all(track.id) as {
+      sort_order: number;
+      kind: string;
+      name: string;
+      format: string;
+      body: string;
+      time_cap_sec: number | null;
+      estimated_duration_min: number | null;
+      score_type: string;
+      score_direction: string;
+      reps_per_round: number | null;
+      scheme_json: string;
+      movements_json: string;
+    }[];
+
+    for (const part of parts) {
+      insertPart.run(
+        trackId,
+        part.sort_order,
+        part.kind,
+        part.name,
+        part.format,
+        part.body,
+        part.time_cap_sec,
+        part.estimated_duration_min,
+        part.score_type,
+        part.score_direction,
+        part.reps_per_round,
+        part.scheme_json,
+        part.movements_json,
+      );
+    }
+  }
+}
+
+/** Duplicate a day onto another date. Any existing destination day is replaced. */
+export function copyDay(from: string, to: string) {
+  const db = getDb();
+  db.transaction(() => cloneDayRows(db, from, to))();
+}
+
+/**
+ * Move the workout content onto another date, then remove the source day.
+ * Logged scores stay behind and are deleted with the source.
+ */
+export function moveDay(from: string, to: string) {
+  const db = getDb();
+  db.transaction(() => {
+    cloneDayRows(db, from, to);
+    db.prepare("DELETE FROM workout_days WHERE date = ?").run(from);
+  })();
+}
+
 export type GeneratedPart = {
   /** Existing part id when a manual edit updates an in-place piece. */
   id?: number;

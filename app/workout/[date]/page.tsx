@@ -12,6 +12,7 @@ export default async function WorkoutPage({ params }: { params: Promise<{ date: 
   const { date } = await params;
   if (!isISODate(date)) notFound();
   const day = getDay(date);
+  const scores = day ? getScores(day.id) : [];
   const equipment = listEquipment();
   return (
     <>
@@ -27,12 +28,12 @@ export default async function WorkoutPage({ params }: { params: Promise<{ date: 
         <>
           <WorkoutCard
             day={day}
-            scores={getScores(day.id)}
+            scores={scores}
             prs={listPrs()}
             movements={listMovements()}
             equipment={equipment}
           />
-          <GeneratePanel date={date} hasWorkout />
+          <GeneratePanel date={date} hasWorkout scoreCount={scores.length} />
         </>
       ) : (
         <>
