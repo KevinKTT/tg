@@ -147,30 +147,21 @@ function MovementCard({
       </summary>
       <div className="stack" style={{ marginTop: "0.8rem" }}>
       {best && movement.scoreKind === "load" ? (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>%</th>
-              <th>Target</th>
-              <th>Loadable</th>
-            </tr>
-          </thead>
-          <tbody>
-            {PERCENT_STEPS.map((pct) => {
-              const target = percentOf(best.value, pct);
-              const loaded = bar ? closestLoad(target, bar, plates) : null;
-              return (
-                <tr key={pct}>
-                  <td>{pct}</td>
-                  <td>{formatPercentLoad(target, unit)}</td>
-                  <td className="muted">
-                    {loaded ? `${formatLoad(loaded.loaded, unit)} · ${loaded.label}` : bar ? "no plates marked" : "no bar marked"}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="pct-list">
+          {PERCENT_STEPS.map((pct) => {
+            const target = percentOf(best.value, pct);
+            const loaded = bar ? closestLoad(target, bar, plates) : null;
+            return (
+              <div className="pct-row" key={pct}>
+                <span className="pct-mark">{pct}%</span>
+                <span className="pct-target">{formatPercentLoad(target, unit)}</span>
+                <span className="pct-detail">
+                  {loaded ? `${formatLoad(loaded.loaded, unit)} · ${loaded.label}` : bar ? "no plates marked" : "no bar marked"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       ) : null}
       {best && movement.scoreKind === "reps" ? (
         <p className="muted">

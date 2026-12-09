@@ -1308,6 +1308,56 @@ input[type="checkbox"] {
   font-size: 0.75rem;
 }
 
+.pct-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.pct-row {
+  display: grid;
+  grid-template-columns: 3.1rem minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 0.6rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pct-row:last-child {
+  border-bottom: 0;
+}
+
+.pct-mark {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pct-target {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.pct-detail {
+  grid-column: 1 / -1;
+  margin-top: 0.1rem;
+  color: var(--faint);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 560px) {
+  .pct-row {
+    grid-template-columns: 3.1rem 6rem minmax(0, 1fr);
+  }
+
+  .pct-detail {
+    grid-column: auto;
+    margin-top: 0;
+    justify-self: end;
+    text-align: right;
+  }
+}
+
 .gear-row {
   display: flex;
   justify-content: space-between;
