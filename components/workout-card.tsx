@@ -1,13 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { removeDay, removeScore, saveScore } from "@/lib/actions";
 import { DAY_TRACK, focusLabel, type Sex } from "@/lib/athletes";
-import { parseBoard, parseSummary, type BoardLine, type ScaleLine } from "@/lib/board";
+import { parseBoard, parseSummary, type BoardLine } from "@/lib/board";
 import { clockWorkout } from "@/lib/clock";
 import { capSecForPart, formatLabel, partDisplayName, scoreTypeForPart } from "@/lib/formats";
-import { computeLoadPlan, dayLoadKind, ensureLoadLines, type MovementScales } from "@/lib/load-plan";
 import { movementDisplayName } from "@/lib/engine/movements";
+import { loadPrLinks } from "@/lib/pr-links";
 import { scanMovements, stimulusForDisplay } from "@/lib/program";
 import { findPercents } from "@/lib/resolve";
 import { formatLoad, formatTime, higherIsBetter } from "@/lib/scoring";
@@ -42,15 +43,15 @@ export function WorkoutCard({
   movements: MovementRow[];
   equipment: EquipmentRow[];
 }) {
-  const { athlete, current, unit, members } = useAthlete();
+  const { athlete, current, unit } = useAthlete();
   const { register } = useClock();
   const person = current;
   const track = day.tracks.find((item) => item.track === DAY_TRACK) ?? day.tracks[0];
-  const plan = useMemo(() => {
-    if (day.status === "rest" || !track) return null;
+  const detected = useMemo(() => {
+    if (day.status === "rest" || !track) return [];
     const heroParts = track.parts.filter((part) => HERO.has(part.kind));
     const structured = heroParts.flatMap((part) => part.movements ?? []);
-    const detected = structured.length
+    return structured.length
       ? [...new Map(structured.map((item) => [item.id, item])).values()].map((item) => ({
           slug: item.id,
           name: movementDisplayName(item.id),
@@ -59,16 +60,8 @@ export function WorkoutCard({
           slug: hit.slug,
           name: hit.slug.replace(/_/g, " "),
         }));
-    return computeLoadPlan({
-      items: equipment,
-      members,
-      prs,
-      load: dayLoadKind(day.focus, day.format),
-      movements: detected,
-      unit,
-      representative: person?.slug,
-    });
-  }, [day, track, equipment, members, prs, unit, person]);
+  }, [day, track]);
+  const loadLinks = useMemo(() => loadPrLinks(detected, movements), [detected, movements]);
   const spec = useMemo(() => {
     if (!athlete || day.status === "rest" || !track) return null;
     return clockWorkout(
@@ -113,10 +106,7 @@ export function WorkoutCard({
     ...new Set([formatLabel(day.format), day.focus ? focusLabel(day.focus) : day.source].filter(Boolean)),
   ].join(" · ");
   const summary = parseSummary(track.summary);
-  const loadLines = plan?.hasLoads ? ensureLoadLines(summary.loads, plan.lines) : summary.loads;
-  const scaleMap = new Map<string, ScaleLine[]>((plan?.byMovement ?? []).map((movement: MovementScales) => [movement.slug, movement.scales]));
   const heroes = track.parts.filter((part) => HERO.has(part.kind));
-  const lastHero = heroes[heroes.length - 1];
   const clockPartId = spec?.defaultId ?? track.parts.find((part) => part.kind === "metcon")?.id;
   const cooldownPartId = track.parts.find((part) => part.kind === "cooldown")?.id;
   const stimulus = stimulusForDisplay(day.stimulus);
@@ -128,6 +118,7 @@ export function WorkoutCard({
         <h2>{day.title}</h2>
         {stimulus ? <p className="board-stimulus">{stimulus}</p> : null}
         {summary.equipment.length ? <p className="board-gear">{summary.equipment.join(" · ")}</p> : null}
+        <LoadLinks hasLoaded={loadLinks.hasLoaded} links={loadLinks.links} />
 
         {track.parts.map((part) => (
           <Piece
@@ -136,14 +127,10 @@ export function WorkoutCard({
             date={day.date}
             dayFormat={day.format}
             showName={heroes.length > 1}
-            loads={part.id === lastHero?.id ? loadLines : undefined}
-            initials={person.initials}
-            fallbackScales={scaleMap}
             anchor={part.id === clockPartId ? "workout" : part.id === cooldownPartId ? "cooldown" : undefined}
           />
         ))}
         {cooldownPartId == null ? <div data-clock-anchor="cooldown" aria-hidden /> : null}
-        {!lastHero ? <Loads loads={loadLines} initials={person.initials} /> : null}
         {hits.length ? (
           <LoadCallout hits={hits} athlete={person.slug} sex={person.sex} unit={unit} prs={prs} movements={movements} equipment={equipment} />
         ) : null}
@@ -218,30 +205,16 @@ function Piece({
   date,
   dayFormat,
   showName,
-  loads,
-  initials,
-  fallbackScales,
   anchor,
 }: {
   part: PartView;
   date: string;
   dayFormat: string;
   showName: boolean;
-  loads?: { label: string; value: string }[];
-  initials?: string;
-  fallbackScales: Map<string, ScaleLine[]>;
   anchor?: string;
 }) {
   const hero = HERO.has(part.kind);
-  const lines = parseBoard(part.body).map((line) => {
-    if (!hero || line.type !== "move") return line;
-    const slug = scanMovements(line.name)[0]?.slug;
-    const fallback = slug ? fallbackScales.get(slug) : undefined;
-    if (!fallback?.length) return line;
-    const labels = new Set(line.scales.map((scale) => scale.label.toLowerCase()));
-    const missing = fallback.filter((scale) => !labels.has(scale.label.toLowerCase()));
-    return missing.length ? { ...line, scales: [...line.scales, ...missing] } : line;
-  });
+  const lines = parseBoard(part.body);
   const label = KIND[part.kind] || part.kind;
   const displayName = partDisplayName(part.kind, part.name);
   const [done, setDone] = useState<number[]>([]);
@@ -279,7 +252,6 @@ function Piece({
         <p className="board-scheme">Cap {formatTime(capSecForPart(part, dayFormat) ?? 0)}</p>
       ) : null}
       {lines.length ? <BoardLines lines={lines} done={done} onToggle={toggle} /> : part.body ? <p className="pre">{part.body}</p> : null}
-      {loads?.length ? <Loads loads={loads} initials={initials ?? ""} /> : null}
     </div>
   );
 }
@@ -316,37 +288,20 @@ function BoardLines({ lines, done, onToggle }: { lines: BoardLine[]; done: numbe
   );
 }
 
-function Loads({ loads, initials }: { loads: { label: string; value: string }[]; initials: string }) {
-  if (!loads.length) return null;
+function LoadLinks({ hasLoaded, links }: { hasLoaded: boolean; links: { href: string; name: string }[] }) {
+  if (!hasLoaded) return null;
   return (
-    <div className="load-grid">
-      {loads.map((row) => (
-        <div className="load-row" key={row.label}>
-          <span className="load-label">{row.label}</span>
-          <LoadValue value={row.value} initials={initials} />
-        </div>
+    <div className="load-links">
+      <span className="load-label">Loads</span>
+      {links.map((link) => (
+        <Link key={link.href} className="chip" href={link.href}>
+          {link.name} PRs
+        </Link>
       ))}
+      <Link className="chip" href="/prs">
+        {links.length ? "All PRs" : "Open PRs"}
+      </Link>
     </div>
-  );
-}
-
-function LoadValue({ value, initials }: { value: string; initials: string }) {
-  const parts = value
-    .split(/\s*\/\s*/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-  if (parts.length < 2) return <span className="load-value">{value}</span>;
-  return (
-    <span className="load-people">
-      {parts.map((part) => {
-        const mine = Boolean(initials) && new RegExp(`^${initials.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(part);
-        return (
-          <span className="load-person" key={part} data-mine={mine ? "true" : undefined}>
-            {part}
-          </span>
-        );
-      })}
-    </span>
   );
 }
 

@@ -7,7 +7,7 @@ import { todayISO } from "@/lib/dates";
 import type { EquipmentRow, MovementRow, PrRow } from "@/lib/db";
 import { formatLoad } from "@/lib/scoring";
 import { closestLoad, formatPercentLoad, percentOf, type Plate } from "@/lib/scaling";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAthlete } from "./athlete";
 
 export function PrView({
@@ -24,6 +24,26 @@ export function PrView({
   const { athlete, current, setAthlete, unit, setUnit, members } = useAthlete();
   const [onlyLogged, setOnlyLogged] = useState(false);
   const person = current;
+
+  useEffect(() => {
+    function openHashTarget() {
+      const raw = window.location.hash.slice(1);
+      let id = raw;
+      try {
+        id = decodeURIComponent(raw);
+      } catch {
+        // Keep the raw fragment when it is not valid percent-encoding.
+      }
+      if (!id) return;
+      const target = document.getElementById(id);
+      if (!(target instanceof HTMLDetailsElement)) return;
+      target.open = true;
+      target.scrollIntoView({ block: "start" });
+    }
+    openHashTarget();
+    window.addEventListener("hashchange", openHashTarget);
+    return () => window.removeEventListener("hashchange", openHashTarget);
+  }, []);
 
   if (!person || !athlete) return null;
 
@@ -140,7 +160,7 @@ function MovementCard({
   const plates = plateList(equipment);
 
   return (
-    <details className="card" open={Boolean(best)}>
+    <details className="card pr-movement" id={movement.slug} open={Boolean(best)}>
       <summary className="spread">
         <h3>{movement.name}</h3>
         <span>{best ? best.display : "Add"}</span>

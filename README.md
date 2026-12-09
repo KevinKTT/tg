@@ -8,7 +8,7 @@ Workout generation is a small programming engine plus an AI head coach. The engi
 
 Each session is composed four ways, audited by code for the things schema validation cannot see (movement stacks, grip overload, volume that does not fit the cap), and then optionally compared by a decision model. See [Decision layer](#decision-layer).
 
-Each day is programmed toward one complete ~45 minute class (warm-up, prep, work, cool-down). Every scored movement is written with Rx, Performance, and Lifestyle versions, and the loads come from the equipment you own and the PRs you have logged. If the model is unavailable or returns something invalid, the app composes a valid original session from the same assignment instead of failing.
+Each day is programmed toward one complete ~45 minute class (warm-up, prep, work, cool-down). Working loads are looked up from the PRs you have logged and the equipment you own. If the model is unavailable or returns something invalid, the app composes a valid original session from the same assignment instead of failing.
 
 
 ## Local

@@ -5,10 +5,8 @@ import path from "node:path";
 import test from "node:test";
 import { parseCoachRequest, rewriteDay, rewriteIntent, rewriteTask } from "../lib/ai";
 import { addAthlete, getDay, saveGeneratedDay, setOwned } from "../lib/db";
-import type { EquipmentRow } from "../lib/db";
 import { renderPieceBody } from "../lib/engine/class";
 import { doseText, movementById } from "../lib/engine/movements";
-import { computeLoadPlan } from "../lib/load-plan";
 
 test("a named workout replaces the day", () => {
   const chipper = parseCoachRequest("make it a chipper");
@@ -225,35 +223,6 @@ test("a part fix does not rebuild the day", () => {
   assert.equal(parseCoachRequest("make the AMRAP 12 minutes").kind, "edit");
   assert.match(rewriteTask("clarify", "swap push-ups for burpees"), /Change only what the note asks for/);
   assert.match(rewriteTask("clarify", "make it a chipper"), /Build the workout/);
-});
-
-test("load lines always name the male and female versions", () => {
-  const dumbbells: EquipmentRow[] = [15, 20, 25, 30].map((weight) => ({
-    slug: `db_${weight}lb`,
-    name: `${weight} lb`,
-    category: "dumbbell",
-    kind: "implement",
-    loadValue: weight,
-    unit: "lb",
-    quantity: 2,
-    owned: true,
-    custom: false,
-    sort: 0,
-  }));
-  const plan = computeLoadPlan({
-    items: dumbbells,
-    members: [
-      { slug: "kt", initials: "KT", sex: "m" },
-      { slug: "ht", initials: "HT", sex: "f" },
-    ],
-    prs: [],
-    load: "moderate",
-    movements: [{ slug: "db-deadlift", name: "Dumbbell Deadlift" }],
-  });
-  assert.equal(plan.lines.length, 3);
-  const rx = plan.lines.find((line) => line.label === "Rx");
-  assert.ok(rx);
-  assert.match(rx.value, /KT 25 lb \/ HT 20 lb/);
 });
 
 test("a focus rewrite restyles this session", () => {
