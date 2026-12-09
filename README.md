@@ -124,7 +124,196 @@ Compose publishes `127.0.0.1:3000` only. Reach it over a private tunnel or VPN â
 tailscale serve --bg --https=443 http://127.0.0.1:3000
 ```
 
-Do not publish on `0.0.0.0` or expose it to the internet. The app does not authenticate, so the tunnel or VPN is the access boundary. Use Tailscale Serve or a VPN; do not use Tailscale Funnel or any other public tunnel.
+Do not publish on `0.0.0.0` or expose it to the internet. The browser app does not authenticate, so the tunnel or VPN is the access boundary for the UI. The Agent API under `/api/agent/*` adds a bearer token on top of that boundary. Use Tailscale Serve or a VPN; do not use Tailscale Funnel or any other public tunnel.
+
+## Agent API
+
+`/api/agent/*` gives an automated agent a stable JSON surface for reading and editing days. It does not replace the network boundary: the browser UI and the existing `/api/day/*` routes still have no authentication.
+
+Set a long random token in the environment:
+
+```bash
+AGENT_API_TOKEN=replace-with-a-long-random-value
+```
+
+Every agent request must send it as a bearer token:
+
+```bash
+Authorization: Bearer $AGENT_API_TOKEN
+```
+
+- If `AGENT_API_TOKEN` is unset or empty, every agent route returns `503`.
+- A missing or wrong token returns `401`.
+- The token is compared with `crypto.timingSafeEqual` and is never logged.
+- Successful and failed responses are JSON starting with `{ "ok": boolean }` and include `Cache-Control: no-store`.
+- Dates are `YYYY-MM-DD`. `/api/agent/days` accepts an inclusive range of at most 62 days.
+
+### Read
+
+`GET /api/agent/day?date=YYYY-MM-DD` returns the day's draft (including each piece's `id`), status, title, and score count. A `404` means there is no day on that date. Pass piece ids back to save so existing scores are not cleared.
+
+```bash
+curl -s -H "Authorization: Bearer $AGENT_API_TOKEN" \
+  "http://localhost:3000/api/agent/day?date=2026-12-09"
+```
+
+```json
+{
+  "ok": true,
+  "date": "2026-12-09",
+  "status": "workout",
+  "title": "Garage workout",
+  "scoreCount": 0,
+  "draft": {
+    "title": "Garage workout",
+    "stimulus": "...",
+    "warmup": ["..."],
+    "prep": [],
+    "cooldown": ["..."],
+    "pieces": [
+      { "id": 42, "kind": "metcon", "name": "Workout", "scheme": {}, "movements": [] }
+    ]
+  }
+}
+```
+
+`GET /api/agent/days?from=YYYY-MM-DD&to=YYYY-MM-DD` lists days in the range. The range is inclusive and capped at 62 days.
+
+```bash
+curl -s -H "Authorization: Bearer $AGENT_API_TOKEN" \
+  "http://localhost:3000/api/agent/days?from=2026-12-01&to=2026-12-31"
+```
+
+```json
+{
+  "ok": true,
+  "from": "2026-12-01",
+  "to": "2026-12-31",
+  "days": [
+    { "date": "2026-12-01", "title": "Garage workout", "status": "workout", "scoreCount": 2 }
+  ]
+}
+```
+
+`GET /api/agent/athletes` lists member slugs for score and PR calls.
+
+```bash
+curl -s -H "Authorization: Bearer $AGENT_API_TOKEN" \
+  "http://localhost:3000/api/agent/athletes"
+```
+
+```json
+{ "ok": true, "athletes": [{ "slug": "katie", "name": "Katie", "hasData": true }] }
+```
+
+### Write a day
+
+`POST /api/agent/day/save` takes the same body as `/api/day/save`: `{ "date", "draft", "confirmScores" }`. It is the same code path the UI uses.
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $AGENT_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"date":"2026-12-09","draft":{"title":"Garage workout","stimulus":"","warmup":[],"prep":[],"cooldown":[],"pieces":[{"id":42,"kind":"metcon","name":"Workout","scheme":{"type":"amrap","minutes":12},"movements":[{"id":"air-squat","dose":{"reps":20}}]}]}}' \
+  "http://localhost:3000/api/agent/day/save"
+```
+
+```json
+{ "ok": true, "clearedScores": 0, "title": "Garage workout" }
+```
+
+`POST /api/agent/day/transfer` takes `{ "from", "to", "mode": "copy" | "move", "confirmOverwrite", "confirmSourceScores" }`.
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $AGENT_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"from":"2026-12-09","to":"2026-12-10","mode":"copy"}' \
+  "http://localhost:3000/api/agent/day/transfer"
+```
+
+```json
+{ "ok": true, "to": "2026-12-10" }
+```
+
+`POST /api/agent/day/parse` takes `{ "text" }` and returns a draft plus parser warnings.
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $AGENT_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"text":"AMRAP 20: 10 cal row, 20 air squats"}' \
+  "http://localhost:3000/api/agent/day/parse"
+```
+
+```json
+{ "ok": true, "draft": { "pieces": [] }, "warnings": [] }
+```
+
+`POST /api/agent/day/rest` takes `{ "date", "confirmScores" }` and replaces the day with a rest day.
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $AGENT_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"date":"2026-12-09"}' \
+  "http://localhost:3000/api/agent/day/rest"
+```
+
+```json
+{ "ok": true, "date": "2026-12-09", "status": "rest", "clearedScores": 0 }
+```
+
+`POST /api/agent/day/remove` takes `{ "date", "confirmScores" }`. It returns `404` when there is no day.
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $AGENT_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"date":"2026-12-09"}' \
+  "http://localhost:3000/api/agent/day/remove"
+```
+
+```json
+{ "ok": true, "date": "2026-12-09", "clearedScores": 0 }
+```
+
+### Scores and PRs
+
+`POST /api/agent/score` takes `{ "athlete", "partId", "scoreType", "minutes", "seconds", "reps", "rounds", "load", "unit", "notes" }` and writes one score.
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $AGENT_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"athlete":"katie","partId":42,"scoreType":"time","minutes":9,"seconds":15}' \
+  "http://localhost:3000/api/agent/score"
+```
+
+```json
+{ "ok": true, "athlete": "katie", "partId": 42, "display": "9:15", "value": 555 }
+```
+
+`POST /api/agent/pr` takes `{ "athlete", "movement", "date", "unit", "value", "minutes", "seconds", "rounds", "reps", "notes" }`. Use `value` for load PRs, `minutes`/`seconds` for time PRs, and `rounds`/`reps` for rounds-plus-reps PRs.
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $AGENT_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"athlete":"katie","movement":"back_squat","date":"2026-12-09","value":225,"unit":"lb"}' \
+  "http://localhost:3000/api/agent/pr"
+```
+
+```json
+{ "ok": true, "athlete": "katie", "movement": "back_squat", "display": "225 lb", "value": 225, "unit": "lb" }
+```
+
+### Confirming destructive writes
+
+These calls return `409` with a `code` instead of clearing logged data silently:
+
+| Call | `409` code | Confirm flag |
+| --- | --- | --- |
+| `day/save` | `scores` | `"confirmScores": true` |
+| `day/rest` | `scores` | `"confirmScores": true` |
+| `day/remove` | `scores` | `"confirmScores": true` |
+| `day/transfer` (target exists) | `exists` | `"confirmOverwrite": true` |
+| `day/transfer` (move deletes source scores) | `source-scores` | `"confirmSourceScores": true` |
+
+A `scores` conflict includes `count`, the number of logged scores that would be deleted.
 
 ### Security
 
