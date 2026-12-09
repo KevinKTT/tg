@@ -15,13 +15,17 @@ import { POST as agentRest } from "../app/api/agent/day/rest/route";
 import { POST as agentSave } from "../app/api/agent/day/save/route";
 import { POST as agentTransfer } from "../app/api/agent/day/transfer/route";
 import { GET as agentDays } from "../app/api/agent/days/route";
+import { GET as agentOpenApi } from "../app/api/agent/openapi.json/route";
+import { DELETE as agentPrDelete, GET as agentPrGet, PATCH as agentPrPatch } from "../app/api/agent/pr/[id]/route";
 import { POST as agentPr } from "../app/api/agent/pr/route";
+import { GET as agentPrs } from "../app/api/agent/prs/route";
 import { POST as agentScore } from "../app/api/agent/score/route";
 import { POST as publicParse } from "../app/api/day/parse/route";
 import { POST as publicSave } from "../app/api/day/save/route";
 import { POST as publicTransfer } from "../app/api/day/transfer/route";
+import agentOpenApiSpec from "../public/agent-openapi.json";
 import { draftFromDay } from "../lib/day-draft";
-import { addAthlete, getDay, getScores, listPrs, saveGeneratedDay, upsertScore } from "../lib/db";
+import { addAthlete, getDay, getPr, getScores, listPrs, saveGeneratedDay, upsertScore } from "../lib/db";
 
 const TOKEN = "agent-test-token";
 const AUTH = { authorization: `Bearer ${TOKEN}` };
@@ -37,6 +41,14 @@ function post(url: string, body: unknown, headers: Record<string, string> = AUTH
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body: JSON.stringify(body),
+  });
+}
+
+function send(method: string, url: string, body?: unknown, headers: Record<string, string> = AUTH) {
+  return request(url, {
+    method,
+    headers: { "content-type": "application/json", ...headers },
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
 
@@ -115,6 +127,10 @@ function draftFor(date: string) {
   return draftFromDay({ title: day.title, stimulus: day.stimulus, parts: track?.parts ?? [] });
 }
 
+function prContext(id: string) {
+  return { params: Promise.resolve({ id }) };
+}
+
 function agentCalls(headers: Record<string, string>) {
   return [
     agentDay(request("/api/agent/day?date=2026-12-01", { headers })),
@@ -126,6 +142,11 @@ function agentCalls(headers: Record<string, string>) {
     agentRemove(post("/api/agent/day/remove", {}, headers)),
     agentScore(post("/api/agent/score", {}, headers)),
     agentPr(post("/api/agent/pr", {}, headers)),
+    agentPrs(request("/api/agent/prs", { headers })),
+    agentPrGet(request("/api/agent/pr/1", { headers }), prContext("1")),
+    agentPrPatch(send("PATCH", "/api/agent/pr/1", {}, headers), prContext("1")),
+    agentPrDelete(send("DELETE", "/api/agent/pr/1", undefined, headers), prContext("1")),
+    agentOpenApi(request("/api/agent/openapi.json", { headers })),
     agentAthletes(request("/api/agent/athletes", { headers })),
   ];
 }
@@ -424,6 +445,120 @@ test("agent score and PR routes write records, and athletes can be listed", asyn
     await agentScore(post("/api/agent/score", { athlete: MEMBER, partId: part.id, scoreType: "time" })),
   );
   assert.equal(badScore.status, 400);
+});
+
+test("agent PR CRUD reads, updates, and deletes a PR", async () => {
+  const created = await read(
+    await agentPr(
+      post("/api/agent/pr", {
+        athlete: MEMBER,
+        movement: "deadlift",
+        date: "2026-12-13",
+        value: 315,
+        unit: "lb",
+        notes: "old",
+      }),
+    ),
+  );
+  assert.equal(created.status, 200);
+  const createdId = asRecord(created.body.pr).id;
+  assert.equal(typeof createdId, "number");
+  const id = createdId as number;
+
+  const listed = await read(
+    await agentPrs(request(`/api/agent/prs?athlete=${MEMBER}&movement=deadlift`, { headers: AUTH })),
+  );
+  assert.equal(listed.status, 200);
+  assert.ok(asArray(listed.body.prs).some((entry) => asRecord(entry).id === id));
+
+  const one = await read(await agentPrGet(request(`/api/agent/pr/${id}`, { headers: AUTH }), prContext(String(id))));
+  assert.equal(one.status, 200);
+  assert.equal(asRecord(one.body.pr).display, "315 lb");
+
+  const patchedNotes = await read(
+    await agentPrPatch(
+      send("PATCH", `/api/agent/pr/${id}`, { date: "2026-12-14", notes: "fixed" }),
+      prContext(String(id)),
+    ),
+  );
+  assert.equal(patchedNotes.status, 200);
+  const noted = asRecord(patchedNotes.body.pr);
+  assert.equal(noted.date, "2026-12-14");
+  assert.equal(noted.notes, "fixed");
+  assert.equal(noted.display, "315 lb");
+
+  const patchedValue = await read(
+    await agentPrPatch(
+      send("PATCH", `/api/agent/pr/${id}`, { value: 325, unit: "lb" }),
+      prContext(String(id)),
+    ),
+  );
+  assert.equal(patchedValue.status, 200);
+  const updated = asRecord(patchedValue.body.pr);
+  assert.equal(updated.display, "325 lb");
+  assert.equal(updated.value, 325);
+
+  const noScoreMovementChange = await read(
+    await agentPrPatch(send("PATCH", `/api/agent/pr/${id}`, { movement: "back_squat" }), prContext(String(id))),
+  );
+  assert.equal(noScoreMovementChange.status, 400);
+
+  const scoredMovementChange = await read(
+    await agentPrPatch(
+      send("PATCH", `/api/agent/pr/${id}`, { movement: "back_squat", value: 225 }),
+      prContext(String(id)),
+    ),
+  );
+  assert.equal(scoredMovementChange.status, 200);
+  assert.equal(asRecord(scoredMovementChange.body.pr).movementSlug, "back_squat");
+
+  const badType = await read(
+    await agentPrPatch(send("PATCH", `/api/agent/pr/${id}`, { value: "325" }), prContext(String(id))),
+  );
+  assert.equal(badType.status, 400);
+
+  const invalidId = await read(await agentPrGet(request("/api/agent/pr/abc", { headers: AUTH }), prContext("abc")));
+  assert.equal(invalidId.status, 400);
+  const missing = await read(await agentPrGet(request("/api/agent/pr/999999", { headers: AUTH }), prContext("999999")));
+  assert.equal(missing.status, 404);
+
+  const deleted = await read(
+    await agentPrDelete(send("DELETE", `/api/agent/pr/${id}`, undefined, AUTH), prContext(String(id))),
+  );
+  assert.equal(deleted.status, 200);
+  assert.equal(getPr(id), null);
+  const deletedAgain = await read(
+    await agentPrDelete(send("DELETE", `/api/agent/pr/${id}`, undefined, AUTH), prContext(String(id))),
+  );
+  assert.equal(deletedAgain.status, 404);
+});
+
+test("the OpenAPI document covers every agent route and matches the served copy", async () => {
+  const { status, body } = await read(await agentOpenApi(request("/api/agent/openapi.json", { headers: AUTH })));
+  assert.equal(status, 200);
+  assert.deepEqual(body, agentOpenApiSpec);
+
+  const paths = Object.keys((agentOpenApiSpec as { paths: Record<string, unknown> }).paths);
+  const expected = [
+    "/api/agent/day",
+    "/api/agent/days",
+    "/api/agent/day/save",
+    "/api/agent/day/transfer",
+    "/api/agent/day/parse",
+    "/api/agent/day/rest",
+    "/api/agent/day/remove",
+    "/api/agent/score",
+    "/api/agent/pr",
+    "/api/agent/prs",
+    "/api/agent/pr/{id}",
+    "/api/agent/athletes",
+    "/api/agent/openapi.json",
+  ];
+  for (const path of expected) assert.ok(paths.includes(path), `missing ${path}`);
+
+  const scheme = (agentOpenApiSpec as { components: { securitySchemes: { bearerAuth: { scheme: string } } } })
+    .components.securitySchemes.bearerAuth;
+  assert.equal(scheme.scheme, "bearer");
 });
 
 test("the existing day API still works without a token", async () => {
