@@ -1,6 +1,6 @@
 # tg Agent API cookbook
 
-Machine-readable contract: [`public/agent-openapi.json`](../public/agent-openapi.json), served at `/agent-openapi.json` (public on the tailnet) and `/api/agent/openapi.json` (bearer token required). A short entry point for agents is [`public/llms.txt`](../public/llms.txt).
+Machine-readable contract: [`lib/agent-openapi.json`](../lib/agent-openapi.json), served at `/agent-openapi.json` (public on the tailnet) and `/api/agent/openapi.json` (bearer token required). A short entry point for agents is [`lib/llms.ts`](../lib/llms.ts), served at `/llms.txt`.
 
 All examples use:
 

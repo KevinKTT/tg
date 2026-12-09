@@ -20,12 +20,15 @@ import { DELETE as agentPrDelete, GET as agentPrGet, PATCH as agentPrPatch } fro
 import { POST as agentPr } from "../app/api/agent/pr/route";
 import { GET as agentPrs } from "../app/api/agent/prs/route";
 import { POST as agentScore } from "../app/api/agent/score/route";
+import { GET as publicAgentOpenApi } from "../app/agent-openapi.json/route";
 import { POST as publicParse } from "../app/api/day/parse/route";
 import { POST as publicSave } from "../app/api/day/save/route";
 import { POST as publicTransfer } from "../app/api/day/transfer/route";
-import agentOpenApiSpec from "../public/agent-openapi.json";
+import { GET as publicLlms } from "../app/llms.txt/route";
+import agentOpenApiSpec from "../lib/agent-openapi.json";
 import { draftFromDay } from "../lib/day-draft";
 import { addAthlete, getDay, getPr, getScores, listPrs, saveGeneratedDay, upsertScore } from "../lib/db";
+import { AGENT_LLMS_TEXT } from "../lib/llms";
 
 const TOKEN = "agent-test-token";
 const AUTH = { authorization: `Bearer ${TOKEN}` };
@@ -559,6 +562,19 @@ test("the OpenAPI document covers every agent route and matches the served copy"
   const scheme = (agentOpenApiSpec as { components: { securitySchemes: { bearerAuth: { scheme: string } } } })
     .components.securitySchemes.bearerAuth;
   assert.equal(scheme.scheme, "bearer");
+});
+
+test("the public agent docs are served as app routes", async () => {
+  const spec = await read(await publicAgentOpenApi());
+  assert.equal(spec.status, 200);
+  assert.equal(spec.cache, "no-store");
+  assert.deepEqual(spec.body, agentOpenApiSpec);
+
+  const llms = await publicLlms();
+  assert.equal(llms.status, 200);
+  assert.equal(llms.headers.get("content-type"), "text/plain; charset=utf-8");
+  assert.equal(llms.headers.get("cache-control"), "no-store");
+  assert.equal(await llms.text(), AGENT_LLMS_TEXT);
 });
 
 test("the existing day API still works without a token", async () => {

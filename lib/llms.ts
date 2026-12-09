@@ -1,4 +1,4 @@
-# tg Agent API
+export const AGENT_LLMS_TEXT = `# tg Agent API
 
 Base URL: same host as this file (for example http://localhost:3000).
 
@@ -43,3 +43,4 @@ PR update notes
 - Use PATCH for updates; POST always creates a new PR.
 
 Full recipes and examples: /docs/AGENT_API.md in the repository, and the OpenAPI document above.
+`;

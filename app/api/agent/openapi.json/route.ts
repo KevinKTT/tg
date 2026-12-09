@@ -1,4 +1,4 @@
-import spec from "@/public/agent-openapi.json";
+import spec from "@/lib/agent-openapi.json";
 import { agentJson, authenticateAgent } from "@/lib/agent";
 
 export const runtime = "nodejs";
