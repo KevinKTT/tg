@@ -2,30 +2,25 @@
 
 import { revalidatePath } from "next/cache";
 import type { Sex } from "./athletes";
-import { isISODate, todayISO } from "./dates";
+import { isISODate } from "./dates";
 import {
   addAthlete,
   addEquipment,
   addMovement,
-  athleteExists,
   athleteHasData,
   deleteAthlete,
-  deleteDay,
   deletePr,
   deleteScore,
   getDay,
-  insertPr,
-  listMovements,
-  markRest,
   saveManualDay,
   setOwned,
   setQuantity,
   updateAthlete,
   updateDayMeta,
   updatePart,
-  upsertScore,
 } from "./db";
-import { lbFrom, normalizeScore, roundLoad } from "./scoring";
+import { removeDayData, setRestDay } from "./day-actions";
+import { savePrRecord, saveScoreRecord } from "./records";
 
 function refresh() {
   revalidatePath("/", "layout");
@@ -100,72 +95,18 @@ export async function createEquipment(formData: FormData) {
 }
 
 export async function savePr(formData: FormData) {
-  const athlete = text(formData, "athlete");
-  const movementSlug = text(formData, "movement");
-  const date = text(formData, "date") || todayISO();
-  if (!athleteExists(athlete) || !movementSlug || !isISODate(date)) return;
-  const movement = listMovements().find((item) => item.slug === movementSlug);
-  if (!movement) return;
-  const notes = text(formData, "notes");
-  const unit = text(formData, "unit") === "kg" ? "kg" : "lb";
-
-  if (movement.scoreKind === "load") {
-    const entered = number(formData, "value");
-    if (!Number.isFinite(entered) || entered <= 0) return;
-    insertPr({
-      athleteSlug: athlete,
-      movementSlug,
-      value: lbFrom(entered, unit),
-      unit: "lb",
-      display: `${roundLoad(entered, unit)} ${unit}`,
-      date,
-      notes,
-    });
-  } else if (movement.scoreKind === "time") {
-    const score = normalizeScore({
-      scoreType: "time",
-      minutes: number(formData, "minutes"),
-      seconds: number(formData, "seconds"),
-    });
-    if (!score) return;
-    insertPr({
-      athleteSlug: athlete,
-      movementSlug,
-      value: score.value,
-      unit: "sec",
-      display: score.display,
-      date,
-      notes,
-    });
-  } else if (movement.scoreKind === "rounds_reps") {
-    const score = normalizeScore({
-      scoreType: "rounds_reps",
-      rounds: number(formData, "rounds"),
-      reps: number(formData, "reps"),
-    });
-    if (!score) return;
-    insertPr({
-      athleteSlug: athlete,
-      movementSlug,
-      value: score.value,
-      unit: "rounds_reps",
-      display: score.display,
-      date,
-      notes,
-    });
-  } else {
-    const reps = number(formData, "reps");
-    if (!Number.isFinite(reps) || reps < 0) return;
-    insertPr({
-      athleteSlug: athlete,
-      movementSlug,
-      value: Math.round(reps),
-      unit: "reps",
-      display: String(Math.round(reps)),
-      date,
-      notes,
-    });
-  }
+  savePrRecord({
+    athlete: text(formData, "athlete"),
+    movement: text(formData, "movement"),
+    date: text(formData, "date"),
+    unit: text(formData, "unit"),
+    notes: text(formData, "notes"),
+    value: number(formData, "value"),
+    minutes: number(formData, "minutes"),
+    seconds: number(formData, "seconds"),
+    rounds: number(formData, "rounds"),
+    reps: number(formData, "reps"),
+  });
   refresh();
 }
 
@@ -185,26 +126,16 @@ export async function createMovement(formData: FormData) {
 }
 
 export async function saveScore(formData: FormData) {
-  const athlete = text(formData, "athlete");
-  const partId = number(formData, "partId");
-  const scoreType = text(formData, "scoreType");
-  if (!athleteExists(athlete) || !Number.isFinite(partId)) return;
-  const unit = text(formData, "unit") === "kg" ? "kg" : "lb";
-  const score = normalizeScore({
-    scoreType,
+  saveScoreRecord({
+    athlete: text(formData, "athlete"),
+    partId: number(formData, "partId"),
+    scoreType: text(formData, "scoreType"),
     minutes: number(formData, "minutes"),
     seconds: number(formData, "seconds"),
     reps: number(formData, "reps"),
     rounds: number(formData, "rounds"),
     load: number(formData, "load"),
-    unit,
-  });
-  if (!score) return;
-  upsertScore({
-    partId,
-    athleteSlug: athlete,
-    display: score.display,
-    valueNumeric: score.value,
+    unit: text(formData, "unit"),
     notes: text(formData, "notes"),
   });
   refresh();
@@ -238,7 +169,7 @@ export async function writeDay(formData: FormData) {
 export async function restDay(formData: FormData) {
   const date = text(formData, "date");
   if (!isISODate(date)) return;
-  markRest(date);
+  setRestDay({ date, confirmScores: true });
   refresh();
 }
 
@@ -258,6 +189,6 @@ export async function editPart(formData: FormData) {
 
 export async function removeDay(formData: FormData) {
   const date = text(formData, "date");
-  if (isISODate(date)) deleteDay(date);
+  if (isISODate(date)) removeDayData({ date, confirmScores: true });
   refresh();
 }

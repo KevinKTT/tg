@@ -43,6 +43,13 @@ export function isISODate(value: string): boolean {
   return toISO(date) === value;
 }
 
+/** Number of calendar days in an inclusive ISO range. */
+export function daysInclusive(from: string, to: string): number {
+  const start = Date.UTC(Number(from.slice(0, 4)), Number(from.slice(5, 7)) - 1, Number(from.slice(8, 10)));
+  const end = Date.UTC(Number(to.slice(0, 4)), Number(to.slice(5, 7)) - 1, Number(to.slice(8, 10)));
+  return Math.floor((end - start) / 86_400_000) + 1;
+}
+
 export function formatLong(iso: string): string {
   return parseISO(iso).toLocaleDateString("en-US", {
     weekday: "long",
