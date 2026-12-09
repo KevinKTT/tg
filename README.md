@@ -147,6 +147,7 @@ Authorization: Bearer $AGENT_API_TOKEN
 - The token is compared with `crypto.timingSafeEqual` and is never logged.
 - Successful and failed responses are JSON starting with `{ "ok": boolean }` and include `Cache-Control: no-store`.
 - Dates are `YYYY-MM-DD`. `/api/agent/days` accepts an inclusive range of at most 62 days.
+- The machine-readable contract is at `/agent-openapi.json` (public on the tailnet) and `/api/agent/openapi.json` (token required). See [docs/AGENT_API.md](docs/AGENT_API.md) for the cookbook.
 
 ### Read
 
@@ -288,7 +289,7 @@ curl -s -X POST -H "Authorization: Bearer $AGENT_API_TOKEN" \
 { "ok": true, "athlete": "katie", "partId": 42, "display": "9:15", "value": 555 }
 ```
 
-`POST /api/agent/pr` takes `{ "athlete", "movement", "date", "unit", "value", "minutes", "seconds", "rounds", "reps", "notes" }`. Use `value` for load PRs, `minutes`/`seconds` for time PRs, and `rounds`/`reps` for rounds-plus-reps PRs.
+`POST /api/agent/pr` creates a PR with `{ "athlete", "movement", "date", "unit", "value", "minutes", "seconds", "rounds", "reps", "notes" }`. Use `value` for load PRs, `minutes`/`seconds` for time PRs, and `rounds`/`reps` for rounds-plus-reps PRs.
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $AGENT_API_TOKEN" \
@@ -298,7 +299,49 @@ curl -s -X POST -H "Authorization: Bearer $AGENT_API_TOKEN" \
 ```
 
 ```json
-{ "ok": true, "athlete": "katie", "movement": "back_squat", "display": "225 lb", "value": 225, "unit": "lb" }
+{ "ok": true, "pr": { "id": 17, "athleteSlug": "katie", "movementSlug": "back_squat", "display": "225 lb", "value": 225, "unit": "lb", "date": "2026-12-09", "notes": "" } }
+```
+
+`GET /api/agent/prs?athlete=&movement=&limit=` lists PRs, newest first. The default limit is 200 and the maximum is 500.
+
+```bash
+curl -s -H "Authorization: Bearer $AGENT_API_TOKEN" \
+  "http://localhost:3000/api/agent/prs?athlete=katie&movement=back_squat"
+```
+
+```json
+{ "ok": true, "prs": [{ "id": 17, "athleteSlug": "katie", "movementSlug": "back_squat", "display": "225 lb", "value": 225, "unit": "lb", "date": "2026-12-09", "notes": "" }] }
+```
+
+`GET /api/agent/pr/:id` reads one PR.
+
+```bash
+curl -s -H "Authorization: Bearer $AGENT_API_TOKEN" \
+  "http://localhost:3000/api/agent/pr/17"
+```
+
+`PATCH /api/agent/pr/:id` updates a PR. Send only the fields to change. Supplying a scoring field recomputes value/unit/display with the create rules; without one, the stored score is kept and `movement` cannot change.
+
+```bash
+curl -s -X PATCH -H "Authorization: Bearer $AGENT_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"date":"2026-12-10","notes":"re-tested"}' \
+  "http://localhost:3000/api/agent/pr/17"
+```
+
+```json
+{ "ok": true, "pr": { "id": 17, "athleteSlug": "katie", "movementSlug": "back_squat", "display": "225 lb", "value": 225, "unit": "lb", "date": "2026-12-10", "notes": "re-tested" } }
+```
+
+`DELETE /api/agent/pr/:id` deletes a PR.
+
+```bash
+curl -s -X DELETE -H "Authorization: Bearer $AGENT_API_TOKEN" \
+  "http://localhost:3000/api/agent/pr/17"
+```
+
+```json
+{ "ok": true, "id": 17 }
 ```
 
 ### Confirming destructive writes

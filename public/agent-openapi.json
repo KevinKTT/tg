@@ -1,0 +1,803 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "tg Agent API",
+    "version": "1.0.0",
+    "description": "Stable JSON API for reading and editing garage workouts, scores, and PRs. Every /api/agent/* route needs Authorization: Bearer $AGENT_API_TOKEN. When the token is unset or empty the whole surface returns 503; a missing or wrong token returns 401. All responses are JSON with Cache-Control: no-store."
+  },
+  "servers": [{ "url": "/" }],
+  "security": [{ "bearerAuth": [] }],
+  "paths": {
+    "/api/agent/day": {
+      "get": {
+        "summary": "Read one day as an editable draft",
+        "description": "Returns the day's draft including each piece's id. Pass those ids back to /api/agent/day/save so existing scores are preserved. A 404 means no day exists on that date.",
+        "operationId": "getAgentDay",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "date", "example": "2026-12-09" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The day and its draft.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DayResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/agent/days": {
+      "get": {
+        "summary": "List days in a date range",
+        "description": "The range is inclusive and capped at 62 days.",
+        "operationId": "listAgentDays",
+        "parameters": [
+          { "name": "from", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } },
+          { "name": "to", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Days in the range.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DaysResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/agent/day/save": {
+      "post": {
+        "summary": "Save or update a day from a draft",
+        "description": "Same body and behavior as /api/day/save. If the write would clear logged scores, the first call returns 409 with code scores. Repeat it with confirmScores: true to continue.",
+        "operationId": "saveAgentDay",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SaveRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SaveResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/ServerError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/agent/day/transfer": {
+      "post": {
+        "summary": "Copy or move a day to another date",
+        "description": "Returns 409 code exists when the target day exists and confirmOverwrite is not true. Moving a day that has scores returns 409 code source-scores unless confirmSourceScores is true.",
+        "operationId": "transferAgentDay",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/TransferRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Copied or moved.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TransferResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/ServerError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/agent/day/parse": {
+      "post": {
+        "summary": "Parse workout text into a draft",
+        "operationId": "parseAgentDay",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ParseRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Parsed draft and warnings.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ParseResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/agent/day/rest": {
+      "post": {
+        "summary": "Replace a day with a rest day",
+        "description": "Returns 409 code scores if the old workout has logged scores and confirmScores is not true.",
+        "operationId": "restAgentDay",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DateConfirmRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rest day written.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/RestResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/ServerError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/agent/day/remove": {
+      "post": {
+        "summary": "Delete a day",
+        "description": "Returns 404 when no day exists. Returns 409 code scores when scores exist and confirmScores is not true.",
+        "operationId": "removeAgentDay",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DateConfirmRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Day deleted.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/RemoveResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/ServerError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/agent/score": {
+      "post": {
+        "summary": "Write one athlete's score for a workout piece",
+        "description": "Same upsert semantics as the UI: the pair (partId, athlete) is unique.",
+        "operationId": "saveAgentScore",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ScoreRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Score written.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ScoreResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/agent/pr": {
+      "post": {
+        "summary": "Create a PR",
+        "description": "Use value for load PRs, minutes/seconds for time PRs, rounds/reps for rounds-plus-reps PRs, and reps for rep PRs. The movement's score kind selects the fields.",
+        "operationId": "createAgentPr",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/PrCreateRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "PR created.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PrResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/agent/prs": {
+      "get": {
+        "summary": "List PRs",
+        "operationId": "listAgentPrs",
+        "parameters": [
+          { "name": "athlete", "in": "query", "required": false, "schema": { "type": "string" } },
+          { "name": "movement", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 500, "default": 200 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PRs, newest first.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PrListResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/agent/pr/{id}": {
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+      ],
+      "get": {
+        "summary": "Read one PR",
+        "operationId": "getAgentPr",
+        "responses": {
+          "200": {
+            "description": "The PR.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PrResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      },
+      "patch": {
+        "summary": "Update a PR",
+        "description": "Partial update. Supplying a scoring field recomputes value/unit/display through the same rules as create. Without scoring fields the stored score is kept, and movement cannot change because its score kind may differ.",
+        "operationId": "updateAgentPr",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/PrUpdateRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated PR.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PrResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      },
+      "delete": {
+        "summary": "Delete a PR",
+        "operationId": "deleteAgentPr",
+        "responses": {
+          "200": {
+            "description": "PR deleted.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DeleteResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/agent/athletes": {
+      "get": {
+        "summary": "List athletes",
+        "description": "Use the slug values from here as the athlete field for scores and PRs.",
+        "operationId": "listAgentAthletes",
+        "responses": {
+          "200": {
+            "description": "Members.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AthletesResponse" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/agent/openapi.json": {
+      "get": {
+        "summary": "Download this OpenAPI document",
+        "operationId": "getAgentOpenApi",
+        "responses": {
+          "200": {
+            "description": "The OpenAPI document.",
+            "content": { "application/json": { "schema": { "type": "object" } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "AGENT_API_TOKEN from the server environment."
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "The request is malformed or a value is out of range.",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or wrong bearer token.",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+        }
+      },
+      "NotFound": {
+        "description": "The requested day, PR, or record does not exist.",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+        }
+      },
+      "Conflict": {
+        "description": "A destructive write needs its matching confirm flag.",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+        }
+      },
+      "ServerError": {
+        "description": "The write failed on the server.",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+        }
+      },
+      "Unavailable": {
+        "description": "AGENT_API_TOKEN is unset or empty, so the agent surface is disabled.",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+        }
+      }
+    },
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["ok", "error"],
+        "properties": {
+          "ok": { "type": "boolean", "const": false },
+          "error": { "type": "string" }
+        }
+      },
+      "ConflictResponse": {
+        "type": "object",
+        "required": ["ok", "error", "code"],
+        "properties": {
+          "ok": { "type": "boolean", "const": false },
+          "error": { "type": "string" },
+          "code": { "type": "string", "enum": ["scores", "exists", "source-scores"] },
+          "count": { "type": "integer" },
+          "title": { "type": "string" },
+          "status": { "type": "string" },
+          "scoreCount": { "type": "integer" }
+        }
+      },
+      "DayResponse": {
+        "type": "object",
+        "required": ["ok", "date", "status", "title", "scoreCount", "draft"],
+        "properties": {
+          "ok": { "type": "boolean", "const": true },
+          "date": { "type": "string", "format": "date" },
+          "status": { "type": "string", "enum": ["workout", "rest"] },
+          "title": { "type": "string" },
+          "scoreCount": { "type": "integer" },
+          "draft": { "$ref": "#/components/schemas/DayDraft" }
+        }
+      },
+      "DaysResponse": {
+        "type": "object",
+        "required": ["ok", "from", "to", "days"],
+        "properties": {
+          "ok": { "type": "boolean", "const": true },
+          "from": { "type": "string", "format": "date" },
+          "to": { "type": "string", "format": "date" },
+          "days": { "type": "array", "items": { "$ref": "#/components/schemas/DaySummary" } }
+        }
+      },
+      "DaySummary": {
+        "type": "object",
+        "required": ["date", "title", "status", "scoreCount"],
+        "properties": {
+          "date": { "type": "string", "format": "date" },
+          "title": { "type": "string" },
+          "status": { "type": "string", "enum": ["workout", "rest"] },
+          "scoreCount": { "type": "integer" }
+        }
+      },
+      "DayDraft": {
+        "type": "object",
+        "required": ["title", "stimulus", "warmup", "prep", "cooldown", "pieces"],
+        "properties": {
+          "title": { "type": "string" },
+          "stimulus": { "type": "string" },
+          "warmup": { "type": "array", "items": { "type": "string" } },
+          "prep": { "type": "array", "items": { "type": "string" } },
+          "cooldown": { "type": "array", "items": { "type": "string" } },
+          "pieces": { "type": "array", "items": { "$ref": "#/components/schemas/DraftPiece" } }
+        }
+      },
+      "DraftPiece": {
+        "type": "object",
+        "required": ["kind", "name", "scheme", "movements"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Existing workout_parts.id. Send it back to save so scores survive."
+          },
+          "kind": { "type": "string", "enum": ["strength", "metcon", "skill"] },
+          "name": { "type": "string" },
+          "scheme": { "$ref": "#/components/schemas/Scheme" },
+          "movements": { "type": "array", "items": { "$ref": "#/components/schemas/MovementDose" } },
+          "cue": { "type": "string" }
+        }
+      },
+      "MovementDose": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "example": "air-squat" },
+          "dose": { "$ref": "#/components/schemas/Dose" }
+        }
+      },
+      "Dose": {
+        "type": "object",
+        "properties": {
+          "reps": { "type": "integer", "minimum": 1 },
+          "cal": { "type": "integer", "minimum": 1 },
+          "meters": { "type": "integer", "minimum": 1 },
+          "seconds": { "type": "integer", "minimum": 1 },
+          "eachSide": { "type": "boolean" }
+        }
+      },
+      "Scheme": {
+        "oneOf": [
+          { "$ref": "#/components/schemas/ForTimeScheme" },
+          { "$ref": "#/components/schemas/AmrapScheme" },
+          { "$ref": "#/components/schemas/EmomScheme" },
+          { "$ref": "#/components/schemas/IntervalsScheme" },
+          { "$ref": "#/components/schemas/ChipperScheme" },
+          { "$ref": "#/components/schemas/LadderScheme" },
+          { "$ref": "#/components/schemas/StrengthScheme" },
+          { "$ref": "#/components/schemas/MaxLoadScheme" },
+          { "$ref": "#/components/schemas/MaxRepsScheme" },
+          { "$ref": "#/components/schemas/SkillScheme" }
+        ]
+      },
+      "ForTimeScheme": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": { "type": "string", "const": "for_time" },
+          "rounds": { "type": "integer", "minimum": 1 },
+          "capMin": { "type": "integer", "minimum": 1 },
+          "repScheme": { "type": "array", "items": { "type": "integer" } }
+        }
+      },
+      "AmrapScheme": {
+        "type": "object",
+        "required": ["type", "minutes"],
+        "properties": {
+          "type": { "type": "string", "const": "amrap" },
+          "minutes": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "EmomScheme": {
+        "type": "object",
+        "required": ["type", "minutes"],
+        "properties": {
+          "type": { "type": "string", "const": "emom" },
+          "minutes": { "type": "integer", "minimum": 1 },
+          "everySec": { "type": "integer", "minimum": 10 }
+        }
+      },
+      "IntervalsScheme": {
+        "type": "object",
+        "required": ["type", "rounds", "workSec", "restSec"],
+        "properties": {
+          "type": { "type": "string", "const": "intervals" },
+          "rounds": { "type": "integer", "minimum": 1 },
+          "workSec": { "type": "integer", "minimum": 1 },
+          "restSec": { "type": "integer", "minimum": 1 },
+          "task": { "type": "string", "enum": ["amrap", "fixed"] }
+        }
+      },
+      "ChipperScheme": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": { "type": "string", "const": "chipper" },
+          "capMin": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "LadderScheme": {
+        "type": "object",
+        "required": ["type", "reps"],
+        "properties": {
+          "type": { "type": "string", "const": "ladder" },
+          "reps": { "type": "array", "items": { "type": "integer" } },
+          "capMin": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "StrengthScheme": {
+        "type": "object",
+        "required": ["type", "sets", "reps"],
+        "properties": {
+          "type": { "type": "string", "const": "strength" },
+          "sets": { "type": "integer", "minimum": 1 },
+          "reps": { "type": "string", "example": "5" },
+          "intent": { "type": "string", "enum": ["moderate", "heavy"] }
+        }
+      },
+      "MaxLoadScheme": {
+        "type": "object",
+        "required": ["type", "repMax"],
+        "properties": {
+          "type": { "type": "string", "const": "max_load" },
+          "repMax": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "MaxRepsScheme": {
+        "type": "object",
+        "required": ["type", "minutes"],
+        "properties": {
+          "type": { "type": "string", "const": "max_reps" },
+          "minutes": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "SkillScheme": {
+        "type": "object",
+        "required": ["type", "minutes"],
+        "properties": {
+          "type": { "type": "string", "const": "skill" },
+          "minutes": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "SaveRequest": {
+        "type": "object",
+        "required": ["date", "draft"],
+        "properties": {
+          "date": { "type": "string", "format": "date" },
+          "draft": { "$ref": "#/components/schemas/DayDraft" },
+          "confirmScores": { "type": "boolean", "default": false }
+        }
+      },
+      "SaveResponse": {
+        "type": "object",
+        "required": ["ok", "clearedScores", "title"],
+        "properties": {
+          "ok": { "type": "boolean", "const": true },
+          "clearedScores": { "type": "integer" },
+          "title": { "type": "string" }
+        }
+      },
+      "TransferRequest": {
+        "type": "object",
+        "required": ["from", "to", "mode"],
+        "properties": {
+          "from": { "type": "string", "format": "date" },
+          "to": { "type": "string", "format": "date" },
+          "mode": { "type": "string", "enum": ["copy", "move"] },
+          "confirmOverwrite": { "type": "boolean", "default": false },
+          "confirmSourceScores": { "type": "boolean", "default": false }
+        }
+      },
+      "TransferResponse": {
+        "type": "object",
+        "required": ["ok", "to"],
+        "properties": {
+          "ok": { "type": "boolean", "const": true },
+          "to": { "type": "string", "format": "date" }
+        }
+      },
+      "ParseRequest": {
+        "type": "object",
+        "required": ["text"],
+        "properties": { "text": { "type": "string", "maxLength": 20000 } }
+      },
+      "ParseResponse": {
+        "type": "object",
+        "required": ["ok", "draft", "warnings"],
+        "properties": {
+          "ok": { "type": "boolean", "const": true },
+          "draft": { "$ref": "#/components/schemas/DayDraft" },
+          "warnings": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "DateConfirmRequest": {
+        "type": "object",
+        "required": ["date"],
+        "properties": {
+          "date": { "type": "string", "format": "date" },
+          "confirmScores": { "type": "boolean", "default": false }
+        }
+      },
+      "RestResponse": {
+        "type": "object",
+        "required": ["ok", "date", "status", "clearedScores"],
+        "properties": {
+          "ok": { "type": "boolean", "const": true },
+          "date": { "type": "string", "format": "date" },
+          "status": { "type": "string", "const": "rest" },
+          "clearedScores": { "type": "integer" }
+        }
+      },
+      "RemoveResponse": {
+        "type": "object",
+        "required": ["ok", "date", "clearedScores"],
+        "properties": {
+          "ok": { "type": "boolean", "const": true },
+          "date": { "type": "string", "format": "date" },
+          "clearedScores": { "type": "integer" }
+        }
+      },
+      "ScoreRequest": {
+        "type": "object",
+        "required": ["athlete", "partId", "scoreType"],
+        "properties": {
+          "athlete": { "type": "string", "description": "Athlete slug from /api/agent/athletes." },
+          "partId": { "type": "integer", "minimum": 1 },
+          "scoreType": { "type": "string", "enum": ["time", "reps", "rounds_reps", "load", "done"] },
+          "minutes": { "type": "integer", "minimum": 0 },
+          "seconds": { "type": "integer", "minimum": 0, "maximum": 59 },
+          "reps": { "type": "number", "minimum": 0 },
+          "rounds": { "type": "number", "minimum": 0 },
+          "load": { "type": "number", "minimum": 0 },
+          "unit": { "type": "string", "enum": ["lb", "kg"] },
+          "notes": { "type": "string" }
+        }
+      },
+      "ScoreResponse": {
+        "type": "object",
+        "required": ["ok", "athlete", "partId", "display", "value"],
+        "properties": {
+          "ok": { "type": "boolean", "const": true },
+          "athlete": { "type": "string" },
+          "partId": { "type": "integer" },
+          "display": { "type": "string" },
+          "value": { "type": "number" }
+        }
+      },
+      "PrCreateRequest": {
+        "type": "object",
+        "required": ["athlete", "movement"],
+        "properties": {
+          "athlete": { "type": "string" },
+          "movement": { "type": "string", "example": "back_squat" },
+          "date": { "type": "string", "format": "date" },
+          "unit": { "type": "string", "enum": ["lb", "kg"] },
+          "notes": { "type": "string" },
+          "value": { "type": "number", "description": "Load PR value." },
+          "minutes": { "type": "integer" },
+          "seconds": { "type": "integer" },
+          "rounds": { "type": "integer" },
+          "reps": { "type": "integer" }
+        }
+      },
+      "PrUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "athlete": { "type": "string" },
+          "movement": { "type": "string" },
+          "date": { "type": "string", "format": "date" },
+          "unit": { "type": "string", "enum": ["lb", "kg"] },
+          "notes": { "type": "string" },
+          "value": { "type": "number", "description": "Load PR value." },
+          "minutes": { "type": "integer" },
+          "seconds": { "type": "integer" },
+          "rounds": { "type": "integer" },
+          "reps": { "type": "integer" }
+        }
+      },
+      "Pr": {
+        "type": "object",
+        "required": ["id", "athleteSlug", "movementSlug", "value", "unit", "display", "date", "notes"],
+        "properties": {
+          "id": { "type": "integer" },
+          "athleteSlug": { "type": "string" },
+          "movementSlug": { "type": "string" },
+          "value": { "type": "number" },
+          "unit": { "type": "string" },
+          "display": { "type": "string" },
+          "date": { "type": "string", "format": "date" },
+          "notes": { "type": "string" }
+        }
+      },
+      "PrResponse": {
+        "type": "object",
+        "required": ["ok", "pr"],
+        "properties": {
+          "ok": { "type": "boolean", "const": true },
+          "pr": { "$ref": "#/components/schemas/Pr" }
+        }
+      },
+      "PrListResponse": {
+        "type": "object",
+        "required": ["ok", "prs"],
+        "properties": {
+          "ok": { "type": "boolean", "const": true },
+          "prs": { "type": "array", "items": { "$ref": "#/components/schemas/Pr" } }
+        }
+      },
+      "DeleteResponse": {
+        "type": "object",
+        "required": ["ok", "id"],
+        "properties": {
+          "ok": { "type": "boolean", "const": true },
+          "id": { "type": "integer" }
+        }
+      },
+      "AthletesResponse": {
+        "type": "object",
+        "required": ["ok", "athletes"],
+        "properties": {
+          "ok": { "type": "boolean", "const": true },
+          "athletes": { "type": "array", "items": { "$ref": "#/components/schemas/Athlete" } }
+        }
+      },
+      "Athlete": {
+        "type": "object",
+        "required": ["slug", "name", "initials", "sex", "color", "sort", "hasData"],
+        "properties": {
+          "slug": { "type": "string" },
+          "name": { "type": "string" },
+          "initials": { "type": "string" },
+          "sex": { "type": "string", "enum": ["m", "f"] },
+          "color": { "type": "string" },
+          "sort": { "type": "integer" },
+          "hasData": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}
