@@ -523,12 +523,61 @@ export function bestPr(prs: PrRow[], athlete: string, movement: string, scoreKin
   }, null);
 }
 
-export function insertPr(input: Omit<PrRow, "id">) {
-  getDb()
+export function insertPr(input: Omit<PrRow, "id">): number {
+  const result = getDb()
     .prepare(
       "INSERT INTO prs (athlete_slug, movement_slug, value, unit, display, date, notes) VALUES (?, ?, ?, ?, ?, ?, ?)",
     )
     .run(input.athleteSlug, input.movementSlug, input.value, input.unit, input.display, input.date, input.notes);
+  return Number(result.lastInsertRowid);
+}
+
+export function getPr(id: number): PrRow | null {
+  const row = getDb()
+    .prepare("SELECT id, athlete_slug, movement_slug, value, unit, display, date, notes FROM prs WHERE id = ?")
+    .get(id) as
+    | {
+        id: number;
+        athlete_slug: string;
+        movement_slug: string;
+        value: number;
+        unit: string;
+        display: string;
+        date: string;
+        notes: string;
+      }
+    | undefined;
+  if (!row) return null;
+  return {
+    id: row.id,
+    athleteSlug: row.athlete_slug,
+    movementSlug: row.movement_slug,
+    value: row.value,
+    unit: row.unit,
+    display: row.display,
+    date: row.date,
+    notes: row.notes,
+  };
+}
+
+export function updatePr(input: PrRow): boolean {
+  const result = getDb()
+    .prepare(
+      `UPDATE prs
+       SET athlete_slug = ?, movement_slug = ?, value = ?, unit = ?, display = ?, date = ?, notes = ?
+       WHERE id = ?`,
+    )
+    .run(
+      input.athleteSlug,
+      input.movementSlug,
+      input.value,
+      input.unit,
+      input.display,
+      input.date,
+      input.notes,
+      input.id,
+    );
+  return result.changes > 0;
 }
 
 export function deletePr(id: number) {

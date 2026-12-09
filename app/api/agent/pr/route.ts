@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = savePrRecord({
+    const pr = savePrRecord({
       athlete,
       movement,
       date: text("date"),
@@ -32,9 +32,17 @@ export async function POST(request: Request) {
       rounds: number("rounds"),
       reps: number("reps"),
     });
-    if (!result) return agentJson({ ok: false, error: "That PR is not valid." }, 400);
+    if (!pr) return agentJson({ ok: false, error: "That PR is not valid." }, 400);
     refresh();
-    return agentJson({ ok: true, athlete, movement, ...result });
+    return agentJson({
+      ok: true,
+      pr,
+      athlete: pr.athleteSlug,
+      movement: pr.movementSlug,
+      display: pr.display,
+      value: pr.value,
+      unit: pr.unit,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not save that PR.";
     return agentJson({ ok: false, error: message }, 500);
